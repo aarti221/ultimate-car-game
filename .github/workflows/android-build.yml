@@ -39,7 +39,8 @@ jobs:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
       TERM: xterm
-      PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:$PATH
+      # NOTE: do not override PATH here; workflow env values are not
+      # shell-expanded, and a literal "$PATH" breaks checkout tooling.
 
     steps:
       - name: Checkout repository
@@ -62,9 +63,11 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" || true
-          sdkmanager "ndk;27.0.12077973" "cmake;3.22.1"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          ls -la "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" || true
+          "$SDKMANAGER" "ndk;27.0.12077973" "cmake;3.22.1"
           ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/ndk" "$ANDROID_HOME/cmake"
 
       - name: Build debug APK
