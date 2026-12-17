@@ -34,6 +34,11 @@ jobs:
         with:
           api-level: 35
           ndk-level: 25
+          # This action sets up ANDROID_HOME and accepts licenses
+
+      - name: Install build tools
+        run: |
+          ANDROID_ROOT="${ANDROID_HOME}" "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest" 2>&1 || true
 
       - name: Build APK
         run: |
