@@ -9,12 +9,16 @@ public final class WorldManager {
     public final Environment environment = new Environment();
     public final WeatherSystem weather = new WeatherSystem();
     public final RainSystem rain = new RainSystem();
+    public final VegetationSystem vegetation = new VegetationSystem();
+    public final LampSystem lamps = new LampSystem();
 
     public void init() {
         road.init();
         terrain.init();
         environment.init();
         rain.init();
+        vegetation.init();
+        lamps.init();
     }
 
     public void update(double playerD, double heading, double vel, double dt) {
@@ -43,6 +47,14 @@ public final class WorldManager {
         program.setVec3("uEye", eye[0], eye[1], eye[2]);
         // Only declared by the world fragment shader; ignored elsewhere.
         program.setFloat("uWetness", (float) weather.wetness);
+    }
+
+    /** Draws merged static scenery (vegetation, lamps) with the world program. */
+    public void drawScenery(ShaderProgram color, float[] viewProjection, float[] eye) {
+        color.use();
+        setWorldUniforms(color, viewProjection, eye);
+        vegetation.draw();
+        lamps.draw();
     }
 
     /** Draws rain streaks (already positioned) with the world program. */
@@ -92,5 +104,7 @@ public final class WorldManager {
         terrain.dispose();
         environment.dispose();
         rain.dispose();
+        vegetation.dispose();
+        lamps.dispose();
     }
 }

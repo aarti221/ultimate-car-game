@@ -42,6 +42,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
 
     private static final float[][] PAINT = {
         {.384f, .416f, .463f}, {.671f, .118f, .039f}, {.055f, .318f, .282f},
+        {.72f, .68f, .62f}, {.25f, .38f, .58f}, {.55f, .48f, .30f},
     };
 
     public GlesRenderer(Context context, GameEngine engine, HUD hud) {
@@ -126,6 +127,13 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             } catch (RuntimeException ignored) { }
             car = null;
         }
+        for (ModelLoader.CarModel traffic : trafficModels.values()) {
+            try {
+                traffic.body.mesh.dispose();
+                traffic.wheel.mesh.dispose();
+            } catch (RuntimeException ignored) { }
+        }
+        trafficModels.clear();
     }
 
     @Override
@@ -157,9 +165,11 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             } else {
                 engine.world.drawTerrain(colorProgram, camera.viewProjection(), camera.eye(), 0, 0, false);
             }
+            engine.world.drawScenery(colorProgram, camera.viewProjection(), camera.eye());
             engine.world.drawRain(colorProgram, camera.viewProjection(), camera.eye());
         }
         drawCar(p);
+        drawTraffic();
 
         hud.update(p.kmh(), p.gear, p.rpm, p.maxRPM(), p.d / Route.LENGTH,
                 engine.config.mph, warningFor(p));
@@ -192,18 +202,62 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
     }
 
     private void drawCar(VehicleState p) {
+        // Driver camera sits inside the body shell; drawing it would clip
+        // through the hood/interior. Hide the player's car in that view
+        // until the cockpit interior mesh is ported.
+        if (camera.mode() >= 4) return;
         if (car == null || carProgram == null) return;
         if (p.carId != carId) loadCar(p.carId);
         if (car == null) return;
 
         Route.roadPoint(p.d, p.l, 0, scratch);
         float h = (float) (Route.heading(p.d) + p.yaw);
+        int paintIndex = Math.max(0, Math.min(PAINT.length - 1, p.carId));
+        drawVehicleMesh(car, (float) scratch[0], (float) scratch[1], (float) scratch[2],
+                h, (float) p.pitch, (float) p.roll, (float) p.steer,
+                (float) p.frontWheel, (float) p.rearWheel, paintIndex);
+    }
 
-        float[] model = Mat4.identity();
-        Mat4.translate(model, (float) scratch[0], (float) scratch[1], (float) scratch[2]);
-        Mat4.rotateY(model, -h);
-        Mat4.rotateX(model, (float) p.pitch);
-        Mat4.rotateZ(model, (float) p.roll);
+    private final java.util.Map<Integer, ModelLoader.CarModel> trafficModels = new java.util.HashMap<>();
+
+    private ModelLoader.CarModel trafficModel(int model) {
+        ModelLoader.CarModel cached = trafficModels.get(model);
+        if (cached != null) return cached;
+        try {
+            ModelLoader.CarModel loaded = ModelLoader.loadCar(context.getAssets(),
+                    "models/" + model + "-lite.car");
+            trafficModels.put(model, loaded);
+            return loaded;
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to load traffic model " + model, e);
+            return null;
+        }
+    }
+
+    private void drawTraffic() {
+        if (carProgram == null) return;
+        for (com.strada.game.vehicle.TrafficSystem.Car c : engine.traffic.cars()) {
+            if (Math.abs(c.d - engine.player().d) > 800) continue;
+            ModelLoader.CarModel model = trafficModel(c.model);
+            if (model == null) continue;
+            Route.roadPoint(c.d, c.l, 0, scratch);
+            float h = (float) Route.heading(c.d) + (c.oncoming ? (float) Math.PI : 0f);
+            int paintIndex = Math.max(0, Math.min(PAINT.length - 1, c.model));
+            drawVehicleMesh(model, (float) scratch[0], (float) scratch[1], (float) scratch[2],
+                    h, 0f, 0f, 0f, (float) c.spin, (float) c.spin, paintIndex);
+        }
+    }
+
+    /** Draws one car (body + 4 wheels) at a world position/heading. */
+    private void drawVehicleMesh(ModelLoader.CarModel model,
+                                 float x, float y, float z, float heading,
+                                 float pitch, float roll, float steer,
+                                 float spinFront, float spinRear, int paintIndex) {
+        float[] matrix = Mat4.identity();
+        Mat4.translate(matrix, x, y, z);
+        Mat4.rotateY(matrix, -heading);
+        Mat4.rotateX(matrix, pitch);
+        Mat4.rotateZ(matrix, roll);
 
         carProgram.use();
         carProgram.setMatrix4("uViewProj", camera.viewProjection());
@@ -218,28 +272,27 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         carProgram.setFloat("uFogStart", engine.world.environment.light.fogStart);
         carProgram.setFloat("uFogEnd", engine.world.environment.light.fogEnd);
         carProgram.setVec3("uEye", camera.eye()[0], camera.eye()[1], camera.eye()[2]);
-        float[] paint = PAINT[Math.max(0, Math.min(PAINT.length - 1, p.carId))];
+        float[] paint = PAINT[Math.max(0, Math.min(PAINT.length - 1, paintIndex))];
         carProgram.setVec3("uPaint", paint[0], paint[1], paint[2]);
 
-        carProgram.setMatrix4("uModel", model);
-        car.body.mesh.draw();
+        carProgram.setMatrix4("uModel", matrix);
+        model.body.mesh.draw();
 
-        float steer = (float) p.steer;
         for (int axle = 0; axle < 2; axle++) {
             boolean front = axle == 0;
-            float z = (float) (front ? car.front : car.rear);
-            float radius = (float) (front ? car.frontRadius : car.radius);
-            float spin = (float) (front ? p.frontWheel : p.rearWheel);
+            float z = (float) (front ? model.front : model.rear);
+            float radius = (float) (front ? model.frontRadius : model.radius);
+            float spin = front ? spinFront : spinRear;
             for (int side = -1; side <= 1; side += 2) {
                 float[] wheel = Mat4.identity();
-                Mat4.translate(wheel, side * car.offset, radius, z);
+                Mat4.translate(wheel, side * model.offset, radius, z);
                 if (front) Mat4.rotateY(wheel, -steer);
                 Mat4.rotateX(wheel, -spin);
-                Mat4.scale(wheel, side, radius / car.radius, side * radius / car.radius);
+                Mat4.scale(wheel, side, radius / model.radius, side * radius / model.radius);
                 float[] wheelModel = Mat4.identity();
-                Mat4.multiply(wheelModel, model, wheel);
+                Mat4.multiply(wheelModel, matrix, wheel);
                 carProgram.setMatrix4("uModel", wheelModel);
-                car.wheel.mesh.draw();
+                model.wheel.mesh.draw();
             }
         }
     }

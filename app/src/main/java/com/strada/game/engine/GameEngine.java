@@ -5,6 +5,7 @@ import com.strada.game.input.InputManager;
 import com.strada.game.physics.PhysicsWorld;
 import com.strada.game.physics.VehiclePhysics;
 import com.strada.game.vehicle.VehicleController;
+import com.strada.game.vehicle.TrafficSystem;
 import com.strada.game.vehicle.VehicleManager;
 import com.strada.game.vehicle.VehicleState;
 import com.strada.game.world.WorldManager;
@@ -21,6 +22,7 @@ public final class GameEngine {
     public final WorldManager world;
     public final GameLoop loop = new GameLoop();
     public final PhysicsWorld physics = new PhysicsWorld();
+    public final TrafficSystem traffic = new TrafficSystem();
     public final AudioEngine audio;
 
     private final VehicleState player;
@@ -48,6 +50,7 @@ public final class GameEngine {
         player.rain = world.weather.rain;
         player.cover = world.weather.cover;
         physics.step(player, controls, dt);
+        traffic.update(player, dt);
         world.update(player.d, com.strada.game.world.Route.heading(player.d) + player.yaw,
                 player.vel, dt);
         audio.drive(player);
@@ -63,6 +66,7 @@ public final class GameEngine {
         player.l = 1.38;
         player.mode = "drive";
         physics.reset(player);
+        traffic.reset(player.d);
         world.update(player.d);
         audio.reset(player);
         loop.reset();

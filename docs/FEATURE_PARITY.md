@@ -26,14 +26,14 @@ Reference: `strada-source/Strada-main/`.
 | W12 | Lighthouse (Punta Stella) | `stella.js` | same | NOT STARTED | |
 | W13 | Harbour | `porto.js` | same | NOT STARTED | |
 | W14 | Cliffs/ridge/stone | `falesia.js`, `crinale.js`, `pietra.js` | same | NOT STARTED | |
-| W15 | Forests & vegetation | `vegetation.js`, `nature.js`, `bosco.js` | same | NOT STARTED | |
+| W15 | Forests & vegetation | `vegetation.js`, `nature.js`, `bosco.js` | `VegetationSystem.java` | IN PROGRESS | Simplified procedural trees (trunk + 2 canopy tiers) placed by the original forest bands; textured instanced trees not ported |
 | W16 | Ivy/understory/sprigs | `ivy.js`, `sottobosco.js`, `sprigs.js` | same | NOT STARTED | |
 | W17 | Signage | `signage.js` | same | NOT STARTED | |
-| W18 | Lamps & lighting fixtures | `lamp-field.js`, `lamp-glass.js` | same | NOT STARTED | |
+| W18 | Lamps & lighting fixtures | `lamp-field.js`, `lamp-glass.js` | `LampSystem.java` | IN PROGRESS | Simplified merged lamp posts every 55 m outside tunnels with warm heads; glass transmission/light pooling not ported |
 | W19 | Riverbanks/embankment | `argine.js` | same | NOT STARTED | |
 | W20 | Distant mountains/coast | `riva.js`, `promontorio.js` | same | NOT STARTED | |
-| W21 | Sky, fog, sun cycle | `light.js`, `renderer.js` | `LightingSystem.java` | NOT STARTED | |
-| W22 | Weather (rain, cloud, wetness) | `climate.js`, `weather.js` | `WeatherSystem.java` | IN PROGRESS | Climate curves ported to WeatherSystem; visuals not ported |
+| W21 | Sky, fog, sun cycle | `light.js`, `renderer.js` | `LightingSystem.java` | IN PROGRESS | Gradient sky + sun blend afternoon to sunset by route progress, dimmed by cloud/rain/tunnel shade; full sky/light cycle not ported |
+| W22 | Weather (rain, cloud, wetness) | `climate.js`, `weather.js` | `WeatherSystem.java` + rain/light | IN PROGRESS | Climate curves drive grip, rain streaks, wet-road spec and light dimming; weather-mode selection UI not wired |
 | W23 | 80 m streamed packets | `landscape.js` | `WorldManager.java` | NOT STARTED | |
 
 ## Vehicles
@@ -47,7 +47,7 @@ Reference: `strada-source/Strada-main/`.
 | V5 | Wheel/suspension animation | `motor.js :: pose` | `Vehicle.java` | NOT STARTED | |
 | V6 | Paint, livery, rims, calipers | `livery.js`, `rim.js`, `calipers.js` | same | NOT STARTED | |
 | V7 | Cockpit interiors + hands | `cockpit.js` | same | NOT STARTED | 3 interiors in `cockpit.bin` |
-| V8 | Traffic fleet variants | `fleet.js`, `4/5/6-lite.car` | same | NOT STARTED | |
+| V8 | Traffic fleet variants | `fleet.js`, `0/1/2/3/4/5-lite.car` | `TrafficSystem.java` | IN PROGRESS | All six lite models bundled and used as traffic cars; fleet variants/liveries simplified |
 | V9 | Damage (panels, glass, lamps) | `damage*.js`, `crash-*.js` | `VehicleDamage.java` | NOT STARTED | |
 | V10 | Tyre casing (pressure, burst) | `casing.js` | `TireModel.java` | IN PROGRESS | Casing model ported; barely exercised by golden scenario |
 
@@ -69,7 +69,7 @@ Reference: `strada-source/Strada-main/`.
 | P12 | Barrier/rail collision | `contact.js` | same | IN PROGRESS | Simplified corridor barrier limit, not the original SAT solver |
 | P13 | Wreck & recovery | `drive.js`, `incident.js` | same | NOT STARTED | |
 | P14 | Damage penalties | `drive.js` | same | NOT STARTED | |
-| P15 | AI traffic drivers | `traffic.js` | same | NOT STARTED | |
+| P15 | AI traffic drivers | `traffic.js` | `TrafficSystem.java` | IN PROGRESS | Simplified cruise traffic: same-direction gap keeping, oncoming cars, hurries away when approached, gentle contact drag; original negotiation/junction behaviour not ported |
 | P16 | AI race rivals | `race.js`, `rival.js` | same | NOT STARTED | |
 | P17 | Cruise autopilot | `traffic.js :: cruiseControls` | same | NOT STARTED | |
 | P18 | Weather grip coupling | `chassis.js`, `ride.js` | same | IN PROGRESS | Weather grip coupling ported; weather selection not wired |
@@ -140,7 +140,7 @@ Reference: `strada-source/Strada-main/`.
 | R5 | Shadows | `light.js` | `ShadowSystem` | NOT STARTED |
 | R6 | Road reflection | `reflection-band.js` | same | NOT STARTED |
 | R7 | Paint cube probe | `light.js` | same | NOT STARTED |
-| R8 | Rain rendering | `weather.js` | same | NOT STARTED |
+| R8 | Rain rendering | `weather.js` | `RainSystem.java` | IN PROGRESS | Recycled streak-quad field around the player, intensity from climate rain; splash/puddle rendering not ported |
 | R9 | Leaves & drift | `leaves.js`, `leaf-drift.js` | same | NOT STARTED |
 | R10 | Tyre contact trails | `contact-trails.js` | same | NOT STARTED |
 | R11 | Crash effects/debris | `crash-fx.js`, `debris.js` | same | NOT STARTED |
