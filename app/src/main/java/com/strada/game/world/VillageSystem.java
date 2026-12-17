@@ -52,6 +52,8 @@ public final class VillageSystem {
     }
 
     private Map<String, Ser1Data.Kit> kits;
+    public float[] shadowVP;
+    public boolean shadowEnabled;
     private ShaderProgram program;
     private TextureManager textures;
     private int atlasTexture;
@@ -171,10 +173,25 @@ public final class VillageSystem {
         program.setFloat("uFogEnd", light.fogEnd);
         program.setVec3("uEye", eye[0], eye[1], eye[2]);
         program.setInt("uVillage", 0);
+        if (shadowVP != null) {
+            program.setMatrix4("uLightVP", shadowVP);
+            program.setInt("uShadowMap", 2);
+            program.setFloat("uShadowEnabled", shadowEnabled ? 1f : 0f);
+        }
         android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE0);
         android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, atlasTexture);
         townMesh.draw();
         android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, 0);
+    }
+
+    /** Shadow caster pass for the currently built town. */
+    public void drawDepth(ShaderProgram depth, float[] lightVp, double focusD) {
+        if (program == null) return;
+        ensureTown(focusD);
+        if (townMesh == null) return;
+        depth.use();
+        depth.setMatrix4("uLightVP", lightVp);
+        townMesh.draw();
     }
 
     private void disposeGl() {
@@ -271,6 +288,18 @@ public final class VillageSystem {
             uniform vec3 uLightDir,uSunColor,uAmbient,uFogColor,uEye;
             uniform float uFogStart,uFogEnd;
             uniform sampler2D uVillage;
+            uniform sampler2D uShadowMap;
+            uniform mat4 uLightVP;
+            uniform float uShadowEnabled;
+            float shadowFactor(vec3 n){
+              if(uShadowEnabled<.5) return 1.;
+              vec4 lp=uLightVP*vec4(vWorld,1.);
+              vec3 proj=lp.xyz/lp.w*.5+.5;
+              if(proj.x<0.||proj.x>1.||proj.y<0.||proj.y>1.||proj.z>1.) return 1.;
+              float depth=texture(uShadowMap,proj.xy).r;
+              float bias=clamp(.002*(1.1-dot(n,uLightDir)),.0004,.004);
+              return proj.z-bias>depth?.3:1.;
+            }
             out vec4 outColor;
             void main(){
               float tile=mod(vInfo.a,64.);
@@ -282,7 +311,7 @@ public final class VillageSystem {
               vec3 wall = tile==14. ? im.rgb*mix(vec3(1.),tint,1.-im.a) : im.rgb*tint;
               vec3 N=normalize(vNormal);
               float ndl=max(dot(N,uLightDir),0.0);
-              vec3 color=wall*(uAmbient+uSunColor*ndl);
+              vec3 color=wall*(uAmbient+uSunColor*ndl*shadowFactor(N));
               float fog=clamp((distance(vWorld,uEye)-uFogStart)/(uFogEnd-uFogStart),0.0,1.0);
               outColor=vec4(mix(color,uFogColor,fog),1.0);
             }

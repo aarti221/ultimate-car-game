@@ -137,14 +137,14 @@ Reference: `strada-source/Strada-main/`.
 | R2 | Vulkan backend | — | `VulkanRenderer` + NDK probe | EXPERIMENTAL | Device detection, optional manifest feature, native instance/device/graphics-queue probe (`libstrada_vulkan.so`) and a Settings toggle are implemented. Vulkan frame rendering (swapchain/pipelines/geometry) is NOT implemented; frames still render via GLES 3.0 on all devices |
 | R3 | Car paint/glass shader | `motor.js` shaders | `Material.java` | NOT STARTED |
 | R4 | Terrain/surface shader | `surface.js` | `GlesRenderer` terrain program | IN PROGRESS | Simplified textured terrain: original fields/schist textures slope-blended (rock on steep ground) multiplied by biome vertex tint. Full multi-layer surface.js splat not ported |
-| R5 | Shadows | `light.js` | `GlesRenderer` blob shadows | IN PROGRESS | Blob shadows under player/traffic/ghost cars only; shadow mapping scoped to GAMEPLAY devices not implemented |
+| R5 | Shadows | `light.js` | `GlesRenderer` shadow mapping | IN PROGRESS | Player-following 2048px sun shadow map (single ortho frustum, texel-snapped target) received by world/terrain/car/village shaders; blob shadows retained under blurred/unshadowed areas. Quality/perf validation pending on device |
 | R6 | Road reflection | `reflection-band.js` | same | NOT STARTED |
 | R7 | Paint cube probe | `light.js` | same | NOT STARTED |
 | R8 | Rain rendering | `weather.js` | `RainSystem.java` | IN PROGRESS | Recycled streak-quad field around the player, intensity from climate rain; splash/puddle rendering not ported |
 | R9 | Leaves & drift | `leaves.js`, `leaf-drift.js` | same | NOT STARTED |
 | R10 | Tyre contact trails | `contact-trails.js` | same | NOT STARTED |
 | R11 | Crash effects/debris | `crash-fx.js`, `debris.js` | same | NOT STARTED |
-| R12 | Post-processing / reconstruction | `reconstruct.js` | `PostProcessing` | NOT STARTED |
+| R12 | Post-processing / reconstruction | `reconstruct.js` | `GlesRenderer` post pass | IN PROGRESS | MSAA scene target with ACES tone mapping, saturation lift and vignette. Reconstruction/motion blur from the original not ported |
 | R13 | Motion blur | `lens.js` | same | NOT STARTED |
 | R14 | Six fidelity profiles + adaptive resolution | `fidelity.js`, `driving-resolution.js` | `GameConfig` | IN PROGRESS |
 

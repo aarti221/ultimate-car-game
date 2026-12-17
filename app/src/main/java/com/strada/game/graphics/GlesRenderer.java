@@ -62,6 +62,14 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
     private ShaderProgram postProgram;
     private Mesh postQuad;
     private boolean postReady;
+    // Shadow mapping: player-following 2048 depth map from the sun.
+    private static final int SHADOW_SIZE = 2048;
+    private int shadowFbo, shadowTexture;
+    private ShaderProgram depthProgram;
+    private boolean shadowReady;
+    private final float[] lightView = Mat4.identity();
+    private final float[] lightProj = Mat4.identity();
+    final float[] lightVP = Mat4.identity();
     private volatile boolean photoMode;
     private volatile boolean captureRequested;
     private int cameraModeBeforePhoto;
@@ -230,6 +238,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             alphaProgram = null;
             blobMesh = null;
         }
+        createShadowTarget();
         engine.world.init(context.getAssets());
         engine.world.environment.setStyle(1);
         loadCar(engine.player().carId);
@@ -279,6 +288,17 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         if (postQuad != null) postQuad.dispose();
         postQuad = null;
         postReady = false;
+        try {
+            if (shadowFbo != 0) GLES30.glDeleteFramebuffers(1, new int[]{shadowFbo}, 0);
+            if (shadowTexture != 0) GLES30.glDeleteTextures(1, new int[]{shadowTexture}, 0);
+        } catch (RuntimeException ignored) { }
+        shadowFbo = 0;
+        shadowTexture = 0;
+        shadowReady = false;
+        try {
+            if (depthProgram != null) depthProgram.dispose();
+        } catch (RuntimeException ignored) { }
+        depthProgram = null;
         for (ModelLoader.CarModel traffic : trafficModels.values()) {
             try {
                 traffic.body.mesh.dispose();
@@ -368,6 +388,120 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         sceneFboMs = sceneFboTex = sceneColorRb = sceneDepthRb = sceneTexture = 0;
     }
 
+    private void createShadowTarget() {
+        shadowReady = false;
+        try {
+            if (depthProgram == null) depthProgram = new ShaderProgram(DEPTH_VERTEX, DEPTH_FRAGMENT);
+            int[] texture = new int[1];
+            GLES30.glGenTextures(1, texture, 0);
+            shadowTexture = texture[0];
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, shadowTexture);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE);
+            GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_DEPTH_COMPONENT24,
+                    SHADOW_SIZE, SHADOW_SIZE, 0, GLES30.GL_DEPTH_COMPONENT, GLES30.GL_UNSIGNED_INT, null);
+            int[] fbo = new int[1];
+            GLES30.glGenFramebuffers(1, fbo, 0);
+            shadowFbo = fbo[0];
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, shadowFbo);
+            GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_DEPTH_ATTACHMENT,
+                    GLES30.GL_TEXTURE_2D, shadowTexture, 0);
+            GLES30.glDrawBuffer(GLES30.GL_NONE);
+            GLES30.glReadBuffer(GLES30.GL_NONE);
+            int status = GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER);
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0);
+            shadowReady = status == GLES30.GL_FRAMEBUFFER_COMPLETE;
+            if (!shadowReady) Log.e(TAG, "Shadow FBO incomplete: " + Integer.toHexString(status));
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Shadow setup failed; shadows disabled", e);
+            shadowReady = false;
+        }
+        engine.world.shadowEnabled = shadowReady;
+        engine.world.lightVP = lightVP;
+    }
+
+    private void renderShadows(VehicleState p) {
+        if (!shadowReady || depthProgram == null) return;
+        Route.roadPoint(p.d, p.l, 0, scratch);
+        // Snap the shadow camera target to a 1 m grid to reduce swimming.
+        float tx = Math.round((float) scratch[0]);
+        float tz = Math.round((float) scratch[2]);
+        float ty = (float) scratch[1];
+        float[] sun = engine.world.environment.light.sunDir;
+        float[] lightPos = {tx + sun[0] * 170, ty + sun[1] * 170, tz + sun[2] * 170};
+        float[] target = {tx, ty, tz};
+        float[] up = sun[1] > .95f ? new float[]{1, 0, 0} : new float[]{0, 1, 0};
+        Mat4.lookAt(lightView, lightPos, target, up);
+        Mat4.ortho(lightProj, -95, 95, -95, 95, 20, 420);
+        Mat4.multiply(lightVP, lightProj, lightView);
+
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, shadowFbo);
+        GLES30.glViewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+        GLES30.glEnable(GLES30.GL_DEPTH_TEST);
+        GLES30.glDepthMask(true);
+        GLES30.glClearDepthf(1f);
+        GLES30.glClear(GLES30.GL_DEPTH_BUFFER_BIT);
+        depthProgram.use();
+        depthProgram.setMatrix4("uLightVP", lightVP);
+        engine.world.drawDepthCasters(depthProgram, lightVP, p.d);
+        drawVehicleDepthCasters(p);
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0);
+    }
+
+    private void drawVehicleDepthCasters(VehicleState p) {
+        if (car != null && camera.mode() < 4) {
+            Route.roadPoint(p.d, p.l, 0, scratch);
+            drawVehicleDepth(car, (float) scratch[0], (float) scratch[1], (float) scratch[2],
+                    (float) (Route.heading(p.d) + p.yaw), (float) p.pitch, (float) p.roll,
+                    (float) p.steer, (float) p.frontWheel, (float) p.rearWheel);
+        }
+        for (com.strada.game.vehicle.TrafficSystem.Car c : engine.traffic.cars()) {
+            if (Math.abs(c.d - p.d) > 800 || c.d < 0) continue;
+            ModelLoader.CarModel model = trafficModel(c.model);
+            if (model == null) continue;
+            Route.roadPoint(c.d, c.l, 0, scratch);
+            float h = (float) Route.heading(c.d) + (c.oncoming ? (float) Math.PI : 0f);
+            drawVehicleDepth(model, (float) scratch[0], (float) scratch[1], (float) scratch[2],
+                    h, 0f, 0f, 0f, (float) c.spin, (float) c.spin);
+        }
+    }
+
+    private void drawVehicleDepth(ModelLoader.CarModel model,
+                                  float x, float y, float z, float heading,
+                                  float pitch, float roll, float steer,
+                                  float spinFront, float spinRear) {
+        float[] matrix = Mat4.identity();
+        Mat4.translate(matrix, x, y, z);
+        Mat4.rotateY(matrix, -heading);
+        Mat4.rotateX(matrix, pitch);
+        Mat4.rotateZ(matrix, roll);
+        float[] mvp = Mat4.identity();
+        Mat4.multiply(mvp, lightVP, matrix);
+        depthProgram.setMatrix4("uLightVP", mvp);
+        model.body.mesh.draw();
+        for (int axle = 0; axle < 2; axle++) {
+            boolean front = axle == 0;
+            float axleZ = (float) (front ? model.front : model.rear);
+            float radius = (float) (front ? model.frontRadius : model.radius);
+            float spin = front ? spinFront : spinRear;
+            for (int side = -1; side <= 1; side += 2) {
+                float[] wheel = Mat4.identity();
+                Mat4.translate(wheel, side * model.offset, radius, axleZ);
+                if (front) Mat4.rotateY(wheel, -steer);
+                Mat4.rotateX(wheel, -spin);
+                Mat4.scale(wheel, side, radius / model.radius, side * radius / model.radius);
+                float[] wheelModel = Mat4.identity();
+                Mat4.multiply(wheelModel, matrix, wheel);
+                Mat4.multiply(mvp, lightVP, wheelModel);
+                depthProgram.setMatrix4("uLightVP", mvp);
+                model.wheel.mesh.draw();
+            }
+        }
+        depthProgram.setMatrix4("uLightVP", lightVP);
+    }
+
     private void presentPost() {
         GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, sceneFboMs);
         GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, sceneFboTex);
@@ -392,6 +526,12 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         if (!paused && !photoMode) engine.advance(now);
         VehicleState p = engine.player();
         camera.update(p, dt);
+        renderShadows(p);
+        if (shadowReady) {
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE2);
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, shadowTexture);
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+        }
 
         if (postReady) {
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, sceneFboMs);
@@ -426,6 +566,11 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         drawGhost(p);
         drawTraffic();
         drawSmoke(p);
+        if (shadowReady) {
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE2);
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0);
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+        }
         if (postReady) presentPost();
         if (captureRequested) {
             captureRequested = false;
@@ -589,6 +734,9 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         carProgram.setFloat("uFogStart", engine.world.environment.light.fogStart);
         carProgram.setFloat("uFogEnd", engine.world.environment.light.fogEnd);
         carProgram.setVec3("uEye", camera.eye()[0], camera.eye()[1], camera.eye()[2]);
+        carProgram.setMatrix4("uLightVP", lightVP);
+        carProgram.setInt("uShadowMap", 2);
+        carProgram.setFloat("uShadowEnabled", shadowReady ? 1f : 0f);
         float[] paint = PAINT[Math.max(0, Math.min(PAINT.length - 1, paintIndex))];
         carProgram.setVec3("uPaint", paint[0] * paintScale, paint[1] * paintScale, paint[2] * paintScale);
 
@@ -727,6 +875,18 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             uniform vec3 uLightDir,uSunColor,uAmbient,uFogColor,uEye;
             uniform vec3 uSkyBottom,uSkyTop;
             uniform float uUnlit,uFogStart,uFogEnd,uWetness;
+            uniform sampler2D uShadowMap;
+            uniform mat4 uLightVP;
+            uniform float uShadowEnabled;
+            float shadowFactor(vec3 n){
+              if(uShadowEnabled<.5) return 1.;
+              vec4 lp=uLightVP*vec4(vWorld,1.);
+              vec3 proj=lp.xyz/lp.w*.5+.5;
+              if(proj.x<0.||proj.x>1.||proj.y<0.||proj.y>1.||proj.z>1.) return 1.;
+              float depth=texture(uShadowMap,proj.xy).r;
+              float bias=clamp(.002*(1.1-dot(n,uLightDir)),.0004,.004);
+              return proj.z-bias>depth?.3:1.;
+            }
             out vec4 outColor;
             void main(){
               if(uUnlit>.5){
@@ -735,14 +895,15 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
               }
               vec3 N=normalize(vNormal);
               float ndl=max(dot(N,uLightDir),0.0);
-              vec3 color=vColor*(uAmbient+uSunColor*ndl);
+              float sh=shadowFactor(N);
+              vec3 color=vColor*(uAmbient+uSunColor*ndl*sh);
               // Wet-surface sun streak (simplified reflection vs. the original
               // planar road reflection): darker albedo plus a tight spec lobe.
               color*=1.0-.35*uWetness;
               vec3 V=normalize(uEye-vWorld);
               vec3 R=reflect(-uLightDir,N);
               float spec=pow(max(dot(R,V),0.0),mix(16.0,90.0,uWetness))*uWetness*.6;
-              color+=uSunColor*spec;
+              color+=uSunColor*spec*sh;
               float fog=clamp((distance(vWorld,uEye)-uFogStart)/(uFogEnd-uFogStart),0.0,1.0);
               outColor=vec4(mix(color,uFogColor,fog),1.0);
             }
@@ -781,6 +942,18 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             uniform vec3 uLightDir,uSunColor,uAmbient,uFogColor,uEye;
             uniform float uFogStart,uFogEnd;
             uniform sampler2D uGround,uRock;
+            uniform sampler2D uShadowMap;
+            uniform mat4 uLightVP;
+            uniform float uShadowEnabled;
+            float shadowFactor(vec3 n){
+              if(uShadowEnabled<.5) return 1.;
+              vec4 lp=uLightVP*vec4(vWorld,1.);
+              vec3 proj=lp.xyz/lp.w*.5+.5;
+              if(proj.x<0.||proj.x>1.||proj.y<0.||proj.y>1.||proj.z>1.) return 1.;
+              float depth=texture(uShadowMap,proj.xy).r;
+              float bias=clamp(.002*(1.1-dot(n,uLightDir)),.0004,.004);
+              return proj.z-bias>depth?.3:1.;
+            }
             out vec4 outColor;
             void main(){
               vec3 N=normalize(vNormal);
@@ -790,10 +963,24 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
               vec3 tint=clamp(vColor*3.0,0.0,1.4);
               vec3 albedo=mix(ground,rock,rockMix)*tint;
               float ndl=max(dot(N,uLightDir),0.0);
-              vec3 color=albedo*(uAmbient+uSunColor*ndl);
+              vec3 color=albedo*(uAmbient+uSunColor*ndl*shadowFactor(N));
               float fog=clamp((distance(vWorld,uEye)-uFogStart)/(uFogEnd-uFogStart),0.0,1.0);
               outColor=vec4(mix(color,uFogColor,fog),1.0);
             }
+            """;
+
+    private static final String DEPTH_VERTEX = """
+            #version 300 es
+            layout(location=0) in vec3 aPos;
+            uniform mat4 uLightVP;
+            void main(){ gl_Position=uLightVP*vec4(aPos,1.0); }
+            """;
+
+    private static final String DEPTH_FRAGMENT = """
+            #version 300 es
+            precision highp float;
+            out vec4 outColor;
+            void main(){ outColor=vec4(1.0); }
             """;
 
     // Fullscreen post pass: ACES tone mapping, slight saturation lift and a
@@ -881,6 +1068,18 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             in vec3 vWorld;
             uniform vec3 uPaint,uLightDir,uSunColor,uAmbient,uFogColor,uEye;
             uniform float uFogStart,uFogEnd;
+            uniform sampler2D uShadowMap;
+            uniform mat4 uLightVP;
+            uniform float uShadowEnabled;
+            float shadowFactor(vec3 n){
+              if(uShadowEnabled<.5) return 1.;
+              vec4 lp=uLightVP*vec4(vWorld,1.);
+              vec3 proj=lp.xyz/lp.w*.5+.5;
+              if(proj.x<0.||proj.x>1.||proj.y<0.||proj.y>1.||proj.z>1.) return 1.;
+              float depth=texture(uShadowMap,proj.xy).r;
+              float bias=clamp(.002*(1.1-dot(n,uLightDir)),.0004,.004);
+              return proj.z-bias>depth?.3:1.;
+            }
             out vec4 outColor;
             vec3 finishColor(int m){
               if(m==0)return uPaint;
@@ -915,7 +1114,8 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
               float ndl=max(dot(N,uLightDir),0.0);
               vec3 H=normalize(V+uLightDir);
               float spec=pow(max(dot(N,H),0.0),48.0)*(m==0?.55:m==5?.9:.18);
-              vec3 color=base*(uAmbient+uSunColor*ndl)+uSunColor*spec*ndl;
+              float sh=shadowFactor(N);
+              vec3 color=base*(uAmbient+uSunColor*ndl*sh)+uSunColor*spec*ndl*sh;
               color*=mix(.30,1.0,occ);
               if(m==9)color+=vec3(1.0,.139,.074)*.6;
               if(m==8)color+=vec3(1.0,.073,.04)*.35;

@@ -10,6 +10,19 @@ public final class Mat4 {
         return m;
     }
 
+    /** Orthographic projection (column-major), for the shadow camera. */
+    public static void ortho(float[] out, float left, float right, float bottom, float top,
+                             float near, float far) {
+        for (int i = 0; i < 16; i++) out[i] = 0;
+        out[0] = 2f / (right - left);
+        out[5] = 2f / (top - bottom);
+        out[10] = -2f / (far - near);
+        out[12] = -(right + left) / (right - left);
+        out[13] = -(top + bottom) / (top - bottom);
+        out[14] = -(far + near) / (far - near);
+        out[15] = 1;
+    }
+
     /** out = a × b (b is applied first, like glMatrix's multiply). */
     public static void multiply(float[] out, float[] a, float[] b) {
         float[] r = new float[16];

@@ -18,6 +18,9 @@ public final class WorldManager {
     public final BasinSystem basin = new BasinSystem();
     public final CrinaleSystem crinale = new CrinaleSystem();
     public final StonesSystem stones = new StonesSystem();
+    /** Shadow camera matrix + availability, set by the renderer each frame. */
+    public float[] lightVP;
+    public boolean shadowEnabled;
 
     public void init(android.content.res.AssetManager assets) {
         road.init();
@@ -61,6 +64,11 @@ public final class WorldManager {
         program.setVec3("uEye", eye[0], eye[1], eye[2]);
         // Only declared by the world fragment shader; ignored elsewhere.
         program.setFloat("uWetness", (float) weather.wetness);
+        if (lightVP != null) {
+            program.setMatrix4("uLightVP", lightVP);
+            program.setInt("uShadowMap", 2);
+            program.setFloat("uShadowEnabled", shadowEnabled ? 1f : 0f);
+        }
     }
 
     /** Draws merged static scenery (vegetation, lamps) with the world program. */
@@ -88,6 +96,8 @@ public final class WorldManager {
 
     /** Draws the current town's buildings (streamed by focus distance). */
     public void drawVillages(float[] viewProjection, float[] eye, double focusD) {
+        villages.shadowVP = lightVP;
+        villages.shadowEnabled = shadowEnabled;
         villages.draw(viewProjection, eye, environment.light, focusD);
     }
 
@@ -142,6 +152,19 @@ public final class WorldManager {
             android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE0);
             android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, 0);
         }
+    }
+
+    /** Draws shadow casters with the depth program bound by the renderer. */
+    public void drawDepthCasters(ShaderProgram depth, float[] lightVp, double focusD) {
+        depth.setMatrix4("uLightVP", lightVp);
+        terrain.draw();
+        vegetation.draw();
+        lamps.draw();
+        signs.draw();
+        stones.draw(focusD);
+        bridges.draw(focusD);
+        tunnels.draw(focusD);
+        villages.drawDepth(depth, lightVp, focusD);
     }
 
     public void dispose() {
