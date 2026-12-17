@@ -280,12 +280,12 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
 
         for (int axle = 0; axle < 2; axle++) {
             boolean front = axle == 0;
-            float z = (float) (front ? model.front : model.rear);
+            float axleZ = (float) (front ? model.front : model.rear);
             float radius = (float) (front ? model.frontRadius : model.radius);
             float spin = front ? spinFront : spinRear;
             for (int side = -1; side <= 1; side += 2) {
                 float[] wheel = Mat4.identity();
-                Mat4.translate(wheel, side * model.offset, radius, z);
+                Mat4.translate(wheel, side * model.offset, radius, axleZ);
                 if (front) Mat4.rotateY(wheel, -steer);
                 Mat4.rotateX(wheel, -spin);
                 Mat4.scale(wheel, side, radius / model.radius, side * radius / model.radius);
