@@ -44,6 +44,9 @@ public final class GameEngine {
     /** Runs exactly one fixed simulation step. */
     public void update(double dt) {
         controller.read(input, controls);
+        player.wetness = world.weather.wetness;
+        player.rain = world.weather.rain;
+        player.cover = world.weather.cover;
         physics.step(player, controls, dt);
         world.update(player.d);
         audio.drive(player);

@@ -27,11 +27,16 @@ javac -d "$OUT" \
   app/src/main/java/com/strada/game/engine/GameLoop.java \
   app/src/main/java/com/strada/game/input/InputManager.java \
   app/src/main/java/com/strada/game/graphics/Mat4.java \
+  app/src/main/java/com/strada/game/graphics/CarMeshData.java \
   app/src/test/java/com/strada/game/world/RouteGoldenTest.java \
-  app/src/test/java/com/strada/game/physics/ChassisGoldenTest.java
+  app/src/test/java/com/strada/game/physics/ChassisGoldenTest.java \
+  app/src/test/java/com/strada/game/graphics/CarModelTest.java
 
 echo "== Route =="
 java -cp "$OUT" com.strada.game.world.RouteGoldenTest
 
 echo "== Chassis =="
 java -cp "$OUT" com.strada.game.physics.ChassisGoldenTest
+
+echo "== Vehicle models =="
+java -cp "$OUT" com.strada.game.graphics.CarModelTest
