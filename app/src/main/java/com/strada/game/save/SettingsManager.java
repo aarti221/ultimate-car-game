@@ -1,0 +1,41 @@
+package com.strada.game.save;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import com.strada.game.engine.GameConfig;
+
+/** User preferences, persisted immediately. */
+public final class SettingsManager {
+    private static final String FILE = "strada-settings";
+    private static final String KEY_MPH = "imperial";
+    private static final String KEY_LEFT_PEDALS = "leftPedals";
+    private static final String KEY_SENSOR = "sensorSteering";
+    private static final String KEY_QUALITY = "quality";
+    private static final String KEY_SKY = "sky";
+
+    private final SharedPreferences prefs;
+
+    public SettingsManager(Context context) {
+        prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+    }
+
+    public boolean mph() { return prefs.getBoolean(KEY_MPH, false); }
+    public void setMph(boolean v) { prefs.edit().putBoolean(KEY_MPH, v).apply(); }
+
+    public boolean leftPedals() { return prefs.getBoolean(KEY_LEFT_PEDALS, false); }
+    public void setLeftPedals(boolean v) { prefs.edit().putBoolean(KEY_LEFT_PEDALS, v).apply(); }
+
+    public boolean sensorSteering() { return prefs.getBoolean(KEY_SENSOR, false); }
+    public void setSensorSteering(boolean v) { prefs.edit().putBoolean(KEY_SENSOR, v).apply(); }
+
+    public int quality() { return prefs.getInt(KEY_QUALITY, 1); }
+    public void setQuality(int v) { prefs.edit().putInt(KEY_QUALITY, v).apply(); }
+
+    public int sky() { return prefs.getInt(KEY_SKY, 1); }
+    public void setSky(int v) { prefs.edit().putInt(KEY_SKY, v).apply(); }
+
+    public GameConfig snapshot() {
+        return new GameConfig(mph(), leftPedals(), sensorSteering(), quality());
+    }
+}

@@ -1,0 +1,17 @@
+# Build output
+build/
+.gradle/
+app/build/
+local.properties
+
+# Generated golden reference copies
+tools/golden/ref/
+tools/golden/.route-ref.mjs
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Read-only reference copy of the original project (kept on disk, not in git)
+strada-source/

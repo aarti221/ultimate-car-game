@@ -1,0 +1,84 @@
+package com.strada.game.graphics;
+
+import com.strada.game.vehicle.VehicleState;
+import com.strada.game.world.Route;
+
+/** Driving cameras, ported from the original renderer view table. */
+public final class Camera {
+    public static final float NEAR = .22f, FAR = 6600f;
+
+    // z (behind), y (height), tilt (look-down radians), fov - original defaultViews.
+    private static final double[][] VIEWS = {
+        {5.39, 2.067, .147, 49.4},
+        {7.8, 3.34, .204, 54},
+        {-.68, 1.137, .039, 64},
+        {-2.34, .76, .038, 65},
+        {.18, 1.105, .054, 64},
+    };
+
+    private final float[] view = Mat4.identity();
+    private final float[] projection = Mat4.identity();
+    private final float[] viewProjection = Mat4.identity();
+    private final float[] eye = new float[3];
+    private final float[] target = new float[3];
+    private final float[] up = {0, 1, 0};
+    private final double[] scratch = new double[3];
+    private float aspect = 16f / 9f;
+    private boolean initialized;
+    private int mode = 0;
+
+    public Camera() { setAspect(aspect); }
+
+    public int mode() { return mode; }
+    public void setMode(int mode) {
+        this.mode = ((mode % VIEWS.length) + VIEWS.length) % VIEWS.length;
+        setAspect(aspect);
+    }
+    public void cycle() { setMode(mode + 1); }
+
+    public void setAspect(float aspect) {
+        if (aspect <= 0) return;
+        this.aspect = aspect;
+        Mat4.perspective(projection, (float) Math.toRadians(VIEWS[mode][3]), aspect, NEAR, FAR);
+    }
+
+    /** Follows the vehicle, smoothing the eye to avoid jitter. */
+    public void update(VehicleState s, double dt) {
+        double[] v = VIEWS[mode];
+        double a = Route.heading(s.d) + s.yaw;
+        double speed = Math.abs(s.vel);
+        double back = v[0] + speed * .012;
+        double height = v[1];
+        Route.roadPoint(s.d, s.l, 0, scratch);
+        float px = (float) scratch[0], py = (float) scratch[1], pz = (float) scratch[2];
+        float fx = (float) Math.sin(a), fz = (float) -Math.cos(a);
+        float ex = px - fx * (float) back;
+        float ey = py + (float) height;
+        float ez = pz - fz * (float) back;
+        float look = 12f;
+        float tx = ex + fx * look;
+        float ty = ey - (float) (Math.tan(v[2]) * look);
+        float tz = ez + fz * look;
+        if (!initialized) {
+            initialized = true;
+            eye[0] = ex; eye[1] = ey; eye[2] = ez;
+            target[0] = tx; target[1] = ty; target[2] = tz;
+        } else {
+            double k = 1 - Math.exp(-dt * (mode >= 2 ? 20 : 7));
+            eye[0] += (float) ((ex - eye[0]) * k);
+            eye[1] += (float) ((ey - eye[1]) * k);
+            eye[2] += (float) ((ez - eye[2]) * k);
+            target[0] += (float) ((tx - target[0]) * k);
+            target[1] += (float) ((ty - target[1]) * k);
+            target[2] += (float) ((tz - target[2]) * k);
+        }
+        Mat4.lookAt(view, eye, target, up);
+        Mat4.multiply(viewProjection, projection, view);
+    }
+
+    public float[] view() { return view; }
+    public float[] projection() { return projection; }
+    public float[] viewProjection() { return viewProjection; }
+    public float[] eye() { return eye; }
+    public float aspect() { return aspect; }
+}

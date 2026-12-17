@@ -1,0 +1,280 @@
+package com.strada.game.graphics;
+
+import android.content.Context;
+import android.opengl.GLES30;
+import android.opengl.GLSurfaceView;
+
+import com.strada.game.engine.GameEngine;
+import com.strada.game.ui.HUD;
+import com.strada.game.vehicle.VehicleState;
+import com.strada.game.world.Route;
+
+import javax.microedition.khronos.egl.EGLConfig;
+import javax.microedition.khronos.opengles.GL10;
+
+/**
+ * OpenGL ES 3.0 backend. Draws the analytic road and streamed terrain, the sky,
+ * and the player's car (loaded from the original STR1 vehicle format) with the
+ * fixed-step simulation advanced in the same callback.
+ */
+public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
+    private final Context context;
+    private final GameEngine engine;
+    private final HUD hud;
+    private final Camera camera = new Camera();
+    private final float[] identity = Mat4.identity();
+    private final double[] scratch = new double[3];
+
+    private ShaderProgram colorProgram;
+    private ShaderProgram carProgram;
+    private ModelLoader.CarModel car;
+    private int carId = -1;
+    private long lastFrame;
+    private volatile boolean paused;
+    private int width, height;
+
+    private static final float[][] PAINT = {
+        {.384f, .416f, .463f}, {.671f, .118f, .039f}, {.055f, .318f, .282f},
+    };
+
+    public GlesRenderer(Context context, GameEngine engine, HUD hud) {
+        this.context = context;
+        this.engine = engine;
+        this.hud = hud;
+    }
+
+    @Override public String backend() { return "OpenGL ES 3.0"; }
+    @Override public boolean available() { return true; }
+
+    public void setPaused(boolean paused) {
+        this.paused = paused;
+        if (!paused) lastFrame = 0;
+    }
+
+    public void cycleCamera() { camera.cycle(); }
+
+    @Override
+    public void onSurfaceCreated(GL10 gl, EGLConfig config) {
+        GLES30.glClearColor(.32f, .36f, .40f, 1f);
+        GLES30.glEnable(GLES30.GL_DEPTH_TEST);
+        GLES30.glDisable(GLES30.GL_CULL_FACE);
+        colorProgram = new ShaderProgram(WORLD_VERTEX, WORLD_FRAGMENT);
+        carProgram = new ShaderProgram(CAR_VERTEX, CAR_FRAGMENT);
+        engine.world.init();
+        engine.world.environment.setStyle(1);
+        loadCar(engine.player().carId);
+    }
+
+    @Override
+    public void onSurfaceChanged(GL10 gl, int width, int height) {
+        this.width = width;
+        this.height = height;
+        GLES30.glViewport(0, 0, width, height);
+        camera.setAspect((float) width / Math.max(1, height));
+    }
+
+    @Override
+    public void onDrawFrame(GL10 gl) {
+        long now = System.nanoTime();
+        double dt = lastFrame == 0 ? 1 / 60.0 : Math.min(.1, (now - lastFrame) * 1e-9);
+        lastFrame = now;
+        if (!paused) engine.advance(now);
+        VehicleState p = engine.player();
+        camera.update(p, dt);
+
+        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT | GLES30.GL_DEPTH_BUFFER_BIT);
+        GLES30.glDisable(GLES30.GL_DEPTH_TEST);
+        engine.world.environment.drawSky(colorProgram, identity);
+        GLES30.glEnable(GLES30.GL_DEPTH_TEST);
+        engine.world.draw(colorProgram, camera.viewProjection(), camera.eye());
+        drawCar(p);
+
+        hud.update(p.kmh(), p.gear, p.rpm, p.maxRPM(), p.d / Route.LENGTH,
+                engine.config.mph);
+    }
+
+    private void loadCar(int id) {
+        if (id == carId) return;
+        carId = id;
+        try {
+            car = ModelLoader.loadCar(context.getAssets(), "models/" + id + ".car");
+        } catch (Exception e) {
+            car = null;
+        }
+    }
+
+    private void drawCar(VehicleState p) {
+        if (car == null) return;
+        if (p.carId != carId) loadCar(p.carId);
+
+        Route.roadPoint(p.d, p.l, 0, scratch);
+        float h = (float) (Route.heading(p.d) + p.yaw);
+
+        float[] model = Mat4.identity();
+        Mat4.translate(model, (float) scratch[0], (float) scratch[1], (float) scratch[2]);
+        Mat4.rotateY(model, -h);
+        Mat4.rotateX(model, (float) p.pitch);
+        Mat4.rotateZ(model, (float) p.roll);
+
+        carProgram.use();
+        carProgram.setMatrix4("uViewProj", camera.viewProjection());
+        carProgram.setVec3("uLightDir", engine.world.environment.light.sunDir[0],
+                engine.world.environment.light.sunDir[1], engine.world.environment.light.sunDir[2]);
+        carProgram.setVec3("uSunColor", engine.world.environment.light.sunColor[0],
+                engine.world.environment.light.sunColor[1], engine.world.environment.light.sunColor[2]);
+        carProgram.setVec3("uAmbient", engine.world.environment.light.ambient[0],
+                engine.world.environment.light.ambient[1], engine.world.environment.light.ambient[2]);
+        carProgram.setVec3("uFogColor", engine.world.environment.light.fogColor[0],
+                engine.world.environment.light.fogColor[1], engine.world.environment.light.fogColor[2]);
+        carProgram.setFloat("uFogStart", engine.world.environment.light.fogStart);
+        carProgram.setFloat("uFogEnd", engine.world.environment.light.fogEnd);
+        carProgram.setVec3("uEye", camera.eye()[0], camera.eye()[1], camera.eye()[2]);
+        float[] paint = PAINT[Math.max(0, Math.min(PAINT.length - 1, p.carId))];
+        carProgram.setVec3("uPaint", paint[0], paint[1], paint[2]);
+
+        carProgram.setMatrix4("uModel", model);
+        car.body.mesh.draw();
+
+        float steer = (float) p.steer;
+        for (int axle = 0; axle < 2; axle++) {
+            boolean front = axle == 0;
+            float z = (float) (front ? car.front : car.rear);
+            float radius = (float) (front ? car.frontRadius : car.radius);
+            float spin = (float) (front ? p.frontWheel : p.rearWheel);
+            for (int side = -1; side <= 1; side += 2) {
+                float[] wheel = Mat4.identity();
+                Mat4.translate(wheel, side * car.offset, radius, z);
+                if (front) Mat4.rotateY(wheel, -steer);
+                Mat4.rotateX(wheel, -spin);
+                Mat4.scale(wheel, side, radius / car.radius, side * radius / car.radius);
+                float[] wheelModel = Mat4.identity();
+                Mat4.multiply(wheelModel, model, wheel);
+                carProgram.setMatrix4("uModel", wheelModel);
+                car.wheel.mesh.draw();
+            }
+        }
+    }
+
+    @Override
+    public void dispose() {
+        if (colorProgram != null) colorProgram.dispose();
+        if (carProgram != null) carProgram.dispose();
+        if (car != null) {
+            car.body.mesh.dispose();
+            car.wheel.mesh.dispose();
+        }
+        engine.world.dispose();
+    }
+
+    private static final String WORLD_VERTEX = """
+            #version 300 es
+            layout(location=0) in vec3 aPos;
+            layout(location=1) in vec3 aNormal;
+            layout(location=2) in vec3 aColor;
+            uniform mat4 uMVP;
+            out vec3 vNormal;
+            out vec3 vColor;
+            out vec3 vWorld;
+            void main(){
+              vWorld=aPos;
+              vNormal=aNormal;
+              vColor=aColor;
+              gl_Position=uMVP*vec4(aPos,1.0);
+            }
+            """;
+
+    private static final String WORLD_FRAGMENT = """
+            #version 300 es
+            precision highp float;
+            in vec3 vNormal;
+            in vec3 vColor;
+            in vec3 vWorld;
+            uniform vec3 uLightDir,uSunColor,uAmbient,uFogColor,uEye;
+            uniform vec3 uSkyBottom,uSkyTop;
+            uniform float uUnlit,uFogStart,uFogEnd;
+            out vec4 outColor;
+            void main(){
+              if(uUnlit>.5){
+                outColor=vec4(mix(uSkyBottom,uSkyTop,clamp(vColor.r,0.0,1.0)),1.0);
+                return;
+              }
+              vec3 N=normalize(vNormal);
+              float ndl=max(dot(N,uLightDir),0.0);
+              vec3 color=vColor*(uAmbient+uSunColor*ndl);
+              float fog=clamp((distance(vWorld,uEye)-uFogStart)/(uFogEnd-uFogStart),0.0,1.0);
+              outColor=vec4(mix(color,uFogColor,fog),1.0);
+            }
+            """;
+
+    private static final String CAR_VERTEX = """
+            #version 300 es
+            layout(location=0) in vec3 aPos;
+            layout(location=1) in vec3 aNormal;
+            layout(location=2) in vec2 aFinish;
+            uniform mat4 uModel,uViewProj;
+            out vec3 vNormal;
+            out vec2 vFinish;
+            out vec3 vWorld;
+            void main(){
+              vec4 world=uModel*vec4(aPos,1.0);
+              vWorld=world.xyz;
+              vNormal=mat3(uModel)*aNormal;
+              vFinish=aFinish;
+              gl_Position=uViewProj*world;
+            }
+            """;
+
+    // Finish palette and lighting follow the original motor.js material,
+    // reduced to the parts the native material system implements today.
+    private static final String CAR_FRAGMENT = """
+            #version 300 es
+            precision highp float;
+            in vec3 vNormal;
+            in vec2 vFinish;
+            in vec3 vWorld;
+            uniform vec3 uPaint,uLightDir,uSunColor,uAmbient,uFogColor,uEye;
+            uniform float uFogStart,uFogEnd;
+            out vec4 outColor;
+            vec3 finishColor(int m){
+              if(m==0)return uPaint;
+              if(m==1)return vec3(.025,.038,.049);
+              if(m==2)return vec3(.032,.035,.042);
+              if(m==3)return vec3(.021,.022,.026);
+              if(m==4)return vec3(.38,.395,.427);
+              if(m==5)return vec3(.58,.584,.589);
+              if(m==6)return vec3(.072,.071,.074);
+              if(m==7)return vec3(.39,.009,.023);
+              if(m==8||m==9)return vec3(.54,.014,.028);
+              if(m==10)return vec3(.74,.81,.94);
+              if(m==11)return vec3(.91,.891,.813);
+              if(m==12)return vec3(.02,.197,.54);
+              if(m==13)return vec3(.95,.634,.038);
+              if(m==14)return vec3(.053,.056,.064);
+              if(m==15)return vec3(.126,.14,.164);
+              if(m==16)return vec3(.74,.053,.015);
+              if(m==17)return vec3(.23,.22,.21);
+              if(m==18)return vec3(.092,.091,.088);
+              if(m==19)return vec3(.018,.021,.023);
+              if(m==20)return vec3(.39,.357,.293);
+              return vec3(.11);
+            }
+            void main(){
+              vec3 N=normalize(vNormal);
+              vec3 V=normalize(uEye-vWorld);
+              if(dot(N,V)<0.0)N=-N;
+              float occ=clamp(vFinish.y/255.0,0.0,1.0);
+              int m=int(vFinish.x+0.5);
+              vec3 base=finishColor(m);
+              float ndl=max(dot(N,uLightDir),0.0);
+              vec3 H=normalize(V+uLightDir);
+              float spec=pow(max(dot(N,H),0.0),48.0)*(m==0?.55:m==5?.9:.18);
+              vec3 color=base*(uAmbient+uSunColor*ndl)+uSunColor*spec*ndl;
+              color*=mix(.30,1.0,occ);
+              if(m==9)color+=vec3(1.0,.139,.074)*.6;
+              if(m==8)color+=vec3(1.0,.073,.04)*.35;
+              if(m==10)color+=vec3(.35,.45,.6)*.25;
+              float fog=clamp((distance(vWorld,uEye)-uFogStart)/(uFogEnd-uFogStart),0.0,1.0);
+              outColor=vec4(mix(color,uFogColor,fog),1.0);
+            }
+            """;
+}

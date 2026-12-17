@@ -1,0 +1,34 @@
+package com.strada.game
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.os.Bundle
+import com.strada.game.save.SettingsManager
+import com.strada.game.ui.MainMenu
+import com.strada.game.ui.SettingsScreen
+
+class MainActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val settings = SettingsManager(this)
+        setContentView(
+            MainMenu(
+                this,
+                onDrive = { startActivity(Intent(this, GameActivity::class.java)) },
+                onSettings = { SettingsScreen.show(this, settings) },
+                onAbout = {
+                    AlertDialog.Builder(this)
+                        .setTitle("Ultimate Car Game")
+                        .setMessage(
+                            "Native Android port of STRADA · Passo Sera.\n\n" +
+                                "Original game (MIT licence): Leonxlnx and Strada contributors.\n" +
+                                "Three.js and QR generator notices are preserved with the reference source."
+                        )
+                        .setPositiveButton("OK", null)
+                        .show()
+                }
+            ).view
+        )
+    }
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Strada" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">#131818</item>
+        <item name="android:colorAccent">#D8B26A</item>
+        <item name="android:statusBarColor">#131818</item>
+        <item name="android:navigationBarColor">#131818</item>
+    </style>
+</resources>

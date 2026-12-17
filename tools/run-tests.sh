@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Compiles the pure-Java simulation core and runs the golden-vector checks
+# against data generated from the original JavaScript.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+OUT=build/test-classes
+rm -rf "$OUT"
+mkdir -p "$OUT"
+
+javac -d "$OUT" \
+  app/src/main/java/com/strada/game/world/Route.java \
+  app/src/main/java/com/strada/game/world/WeatherSystem.java \
+  app/src/main/java/com/strada/game/vehicle/VehicleData.java \
+  app/src/main/java/com/strada/game/vehicle/VehicleState.java \
+  app/src/main/java/com/strada/game/vehicle/VehicleManager.java \
+  app/src/main/java/com/strada/game/vehicle/VehicleController.java \
+  app/src/main/java/com/strada/game/vehicle/VehicleDamage.java \
+  app/src/main/java/com/strada/game/physics/BrakeThermals.java \
+  app/src/main/java/com/strada/game/physics/Casing.java \
+  app/src/main/java/com/strada/game/physics/RoadDetail.java \
+  app/src/main/java/com/strada/game/physics/Bays.java \
+  app/src/main/java/com/strada/game/physics/SuspensionSystem.java \
+  app/src/main/java/com/strada/game/physics/VehiclePhysics.java \
+  app/src/main/java/com/strada/game/physics/PhysicsWorld.java \
+  app/src/main/java/com/strada/game/physics/CollisionSystem.java \
+  app/src/main/java/com/strada/game/engine/GameLoop.java \
+  app/src/main/java/com/strada/game/input/InputManager.java \
+  app/src/main/java/com/strada/game/graphics/Mat4.java \
+  app/src/test/java/com/strada/game/world/RouteGoldenTest.java \
+  app/src/test/java/com/strada/game/physics/ChassisGoldenTest.java
+
+echo "== Route =="
+java -cp "$OUT" com.strada.game.world.RouteGoldenTest
+
+echo "== Chassis =="
+java -cp "$OUT" com.strada.game.physics.ChassisGoldenTest

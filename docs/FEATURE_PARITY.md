@@ -1,0 +1,164 @@
+# FEATURE_PARITY.md
+
+Every feature of the original game and the status of its native Android port.
+Statuses: **NOT STARTED · IN PROGRESS · IMPLEMENTED · TESTED · BLOCKED**.
+A feature is IMPLEMENTED only when it runs, and TESTED only when it has been
+run and observed. Nothing is silently dropped: every removal or substitution
+needs a note here explaining why.
+
+Reference: `strada-source/Strada-main/`.
+
+## World & route
+
+| # | Feature | Original | Native | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| W1 | 24 km continuous road | `route.js` | `world/Route.java` | TESTED | Arc-length tables ported; golden vectors pass (12,500 checks) |
+| W2 | Six sectors + landmarks | `route.js :: sections` | same | IN PROGRESS | Data ported |
+| W3 | Terrain height field both sides | `terrainHeight()` | `TerrainSystem.java` | NOT STARTED | Formula is pure math; port planned |
+| W4 | Road mesh, verge, markings | `road.js`, `road-bands.js` | `RoadSystem.java` | NOT STARTED | |
+| W5 | Tunnels (10 spans) | `tunnels.js` | same | NOT STARTED | Data spans known |
+| W6 | Bridges/viaducts (11 spans) | `bridges.js` | same | NOT STARTED | |
+| W7 | Towns/villages | `villages.js` | same | NOT STARTED | |
+| W8 | Lake basin & island fortress | `basin.js`, `forte.js` | same | NOT STARTED | |
+| W9 | Waterfall & creeks | `cascata.js`, `creek.js` | same | NOT STARTED | |
+| W10 | Cable car | `funivia.js` | same | NOT STARTED | |
+| W11 | Observatory | `osservatorio.js` | same | NOT STARTED | |
+| W12 | Lighthouse (Punta Stella) | `stella.js` | same | NOT STARTED | |
+| W13 | Harbour | `porto.js` | same | NOT STARTED | |
+| W14 | Cliffs/ridge/stone | `falesia.js`, `crinale.js`, `pietra.js` | same | NOT STARTED | |
+| W15 | Forests & vegetation | `vegetation.js`, `nature.js`, `bosco.js` | same | NOT STARTED | |
+| W16 | Ivy/understory/sprigs | `ivy.js`, `sottobosco.js`, `sprigs.js` | same | NOT STARTED | |
+| W17 | Signage | `signage.js` | same | NOT STARTED | |
+| W18 | Lamps & lighting fixtures | `lamp-field.js`, `lamp-glass.js` | same | NOT STARTED | |
+| W19 | Riverbanks/embankment | `argine.js` | same | NOT STARTED | |
+| W20 | Distant mountains/coast | `riva.js`, `promontorio.js` | same | NOT STARTED | |
+| W21 | Sky, fog, sun cycle | `light.js`, `renderer.js` | `LightingSystem.java` | NOT STARTED | |
+| W22 | Weather (rain, cloud, wetness) | `climate.js`, `weather.js` | `WeatherSystem.java` | IN PROGRESS | Climate curves ported to WeatherSystem; visuals not ported |
+| W23 | 80 m streamed packets | `landscape.js` | `WorldManager.java` | NOT STARTED | |
+
+## Vehicles
+
+| # | Feature | Original | Native | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| V1 | Corsa 6S (car 0) | `motor.js` lineup, `0.car` | `VehicleManager` | NOT STARTED | Mesh format understood |
+| V2 | Falco R (car 1) | `1.car` | same | NOT STARTED | |
+| V3 | Strale 82 (car 2) | `2.car` | same | NOT STARTED | |
+| V4 | Distinct per-car physics | `chassis.js :: setup` | `VehiclePhysics` | TESTED | Setup table ported; per-car golden vectors pass |
+| V5 | Wheel/suspension animation | `motor.js :: pose` | `Vehicle.java` | NOT STARTED | |
+| V6 | Paint, livery, rims, calipers | `livery.js`, `rim.js`, `calipers.js` | same | NOT STARTED | |
+| V7 | Cockpit interiors + hands | `cockpit.js` | same | NOT STARTED | 3 interiors in `cockpit.bin` |
+| V8 | Traffic fleet variants | `fleet.js`, `4/5/6-lite.car` | same | NOT STARTED | |
+| V9 | Damage (panels, glass, lamps) | `damage*.js`, `crash-*.js` | `VehicleDamage.java` | NOT STARTED | |
+| V10 | Tyre casing (pressure, burst) | `casing.js` | `TireModel.java` | IN PROGRESS | Casing model ported; barely exercised by golden scenario |
+
+## Driving & physics
+
+| # | Feature | Original | Native | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| P1 | Engine torque & power curve | `chassis.js :: powertrain` | `VehiclePhysics` | TESTED | Ported; covered by chassis golden vectors |
+| P2 | 6/5-speed gearbox, auto | `setRatio` | same | TESTED | Ported; covered by chassis golden vectors |
+| P3 | Manual paddles + rev match | `setRatio`, `paddle` | same | IN PROGRESS | Paddle logic ported; not exercised by golden scenario |
+| P4 | Braking/ABS/TCS | `chassis.js`, `thermals.js` | `TireModel` | TESTED | ABS/TCS and rotor thermals covered by golden vectors |
+| P5 | Suspension spring model | `suspension()` | `SuspensionSystem` | TESTED | Spring response covered by golden vectors |
+| P6 | Tyre friction circle | `axle()/tire()` | `TireModel` | TESTED | Friction circle covered by golden vectors |
+| P7 | Weight transfer & inertia | `stepChassis` | `VehiclePhysics` | TESTED | Covered by chassis golden vectors |
+| P8 | Wet/paint/stud surface grip | `ride.js` | `SuspensionSystem` | IN PROGRESS | Wet path exercised; puddles/studs not yet |
+| P9 | Brake thermals/fade/glow | `thermals.js` | `VehiclePhysics` | TESTED | Rotor/core model covered by golden vectors |
+| P10 | Active aero wing | `stepAero` | same | TESTED | Wing model covered by golden vectors (car 0) |
+| P11 | Vehicle–vehicle collision | `contact.js` | `CollisionSystem` | NOT STARTED | SAT hull solver |
+| P12 | Barrier/rail collision | `contact.js` | same | IN PROGRESS | Simplified corridor barrier limit, not the original SAT solver |
+| P13 | Wreck & recovery | `drive.js`, `incident.js` | same | NOT STARTED | |
+| P14 | Damage penalties | `drive.js` | same | NOT STARTED | |
+| P15 | AI traffic drivers | `traffic.js` | same | NOT STARTED | |
+| P16 | AI race rivals | `race.js`, `rival.js` | same | NOT STARTED | |
+| P17 | Cruise autopilot | `traffic.js :: cruiseControls` | same | NOT STARTED | |
+| P18 | Weather grip coupling | `chassis.js`, `ride.js` | same | IN PROGRESS | Weather grip coupling ported; weather selection not wired |
+
+## Cameras
+
+| # | Feature | Original | Native | Status |
+| --- | --- | --- | --- | --- |
+| C1 | Chase / wide / hood / bumper / driver views | `renderer.js` | `Camera.java` | NOT STARTED |
+| C2 | Look left/right/back | `glance.js` | same | NOT STARTED |
+| C3 | Camera shake & speed effects | `chassis.js :: shake` | same | NOT STARTED |
+| C4 | Photo mode (7 cameras, orbit, zoom, aperture, focus, save PNG) | `photo-views.js`, `lens.js` | same | NOT STARTED |
+| C5 | Crash slow-motion camera | `incident.js` | same | NOT STARTED |
+
+## Game modes & systems
+
+| # | Feature | Original | Native | Status |
+| --- | --- | --- | --- | --- |
+| G1 | Free drive | `drive.js` | `GameEngine` | IN PROGRESS | Free drive runs in the engine code; not device-tested 
+| G2 | Time trial + rival/ghost | `trial.js`, `sectors.js` | same | NOT STARTED |
+| G3 | Road race (6 cars) | `race.js` | same | NOT STARTED |
+| G4 | Private two-driver drive | `duo.js`, `private-link.js`, `server/` | same | NOT STARTED |
+| G5 | Sectors and split notices | `sectors.js` | same | NOT STARTED |
+| G6 | Journey bookmark/checkpoint | `journey.js` | `SaveManager` | NOT STARTED |
+| G7 | Settings & garage persistence | `main.js`, `settings.js` | `SettingsManager` | IN PROGRESS | Persistence written; not device-tested 
+| G8 | Photo plates loading gallery | `plates.js` | `MainMenu` loading | NOT STARTED |
+
+## Audio
+
+| # | Feature | Original | Native | Status |
+| --- | --- | --- | --- | --- |
+| A1 | Engine synthesis per car | `engine.js`, `sonic-power.js` | `VehicleAudio` | NOT STARTED |
+| A2 | Road/tyre noise | `sonic-road.js` | same | NOT STARTED |
+| A3 | Traffic audio | `sonic-traffic.js` | `EnvironmentAudio` | NOT STARTED |
+| A4 | Weather audio | `sonic-weather.js` | same | NOT STARTED |
+| A5 | Ambience | `sonic-ambience.js` | same | NOT STARTED |
+| A6 | Cues & foley | `sonic-cues.js`, `sonic-foley.js` | same | NOT STARTED |
+| A7 | Music (2 tracks) | `audio.js`, `public/sound/*.mp3` | same | NOT STARTED |
+| A8 | Volume/mix settings | `audio.js` | `AudioEngine` | NOT STARTED |
+| A9 | Cabin acoustic model | `engine.js` | same | NOT STARTED |
+
+## Interface
+
+| # | Feature | Original | Native | Status |
+| --- | --- | --- | --- | --- |
+| U1 | Loading screen + plates | `index.html`, `plates.js` | `MainActivity` | NOT STARTED |
+| U2 | Main menu | `menu.js` | `MainMenu.kt` | IN PROGRESS | Native menu written; not built 
+| U3 | Pause menu | `menu.js` | `PauseMenu.kt` | NOT STARTED |
+| U4 | Settings (video/driving/view/audio/touch) | `settings.js` | `SettingsScreen.kt` | IN PROGRESS | Settings dialog written; not built 
+| U5 | Garage / car selection | `menu.js`, `menu` garage | same | NOT STARTED |
+| U6 | Route / location menu | `menu.js` | same | NOT STARTED |
+| U7 | HUD: speed, tach, gear, assists | `hud.js`, `instruments.js` | `HUD.kt` | IN PROGRESS | HUD view written; not built 
+| U8 | HUD: minimap & route progress | `chart.js`, `navigation.js` | same | NOT STARTED |
+| U9 | HUD: tyre/brake warnings | `hud.js`, `casing.js` | same | NOT STARTED |
+| U10 | Touch controls (slider/buttons, pedal side, size, contrast) | `touch.js` | `TouchControls.kt` | IN PROGRESS | Touch controls written; not built 
+| U11 | Haptic feedback | `feedback.js` | `InputManager.java` | NOT STARTED |
+| U12 | Controller support | `input.js` | same | NOT STARTED |
+| U13 | Fullscreen/immersion | browser fullscreen | Android immersive | NOT STARTED |
+
+## Rendering
+
+| # | Feature | Original | Native | Status |
+| --- | --- | --- | --- | --- |
+| R1 | Renderer backend | Three.js WebGL2 | `GlesRenderer` | IN PROGRESS | GLES 3.0 backend written; not built or run 
+| R2 | Vulkan future backend | — | `VulkanRenderer` stub | IN PROGRESS | Interface + unavailable Vulkan placeholder exists 
+| R3 | Car paint/glass shader | `motor.js` shaders | `Material.java` | NOT STARTED |
+| R4 | Terrain/surface shader | `surface.js` | same | NOT STARTED |
+| R5 | Shadows | `light.js` | `ShadowSystem` | NOT STARTED |
+| R6 | Road reflection | `reflection-band.js` | same | NOT STARTED |
+| R7 | Paint cube probe | `light.js` | same | NOT STARTED |
+| R8 | Rain rendering | `weather.js` | same | NOT STARTED |
+| R9 | Leaves & drift | `leaves.js`, `leaf-drift.js` | same | NOT STARTED |
+| R10 | Tyre contact trails | `contact-trails.js` | same | NOT STARTED |
+| R11 | Crash effects/debris | `crash-fx.js`, `debris.js` | same | NOT STARTED |
+| R12 | Post-processing / reconstruction | `reconstruct.js` | `PostProcessing` | NOT STARTED |
+| R13 | Motion blur | `lens.js` | same | NOT STARTED |
+| R14 | Six fidelity profiles + adaptive resolution | `fidelity.js`, `driving-resolution.js` | `GameConfig` | IN PROGRESS |
+
+## Performance & platform
+
+| # | Feature | Native | Status |
+| --- | --- | --- | --- |
+| N1 | Fixed 120 Hz simulation, interpolated render | `GameLoop` | IN PROGRESS |
+| N2 | Frustum culling | `WorldManager` | NOT STARTED |
+| N3 | LOD & distance streaming | same | NOT STARTED |
+| N4 | Instancing/batching | `GlesRenderer` | NOT STARTED |
+| N5 | Texture compression | `TextureManager` | NOT STARTED |
+| N6 | Dynamic resolution | `GameConfig` | NOT STARTED |
+| N7 | Thermal-aware scaling | same | NOT STARTED |
+| N8 | Lifecycle (pause/resume/context loss) | `GameActivity` | IN PROGRESS |
+| N9 | Gyroscope steering (optional) | `SensorController` | NOT STARTED |
+| N10 | Save/load | `SaveManager` | IN PROGRESS |

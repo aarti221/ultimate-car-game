@@ -1,0 +1,89 @@
+package com.strada.game.ui
+
+import android.content.Context
+import android.opengl.GLSurfaceView
+import android.widget.FrameLayout
+import com.strada.game.audio.AudioEngine
+import com.strada.game.engine.GameConfig
+import com.strada.game.engine.GameEngine
+import com.strada.game.graphics.GlesRenderer
+import com.strada.game.input.InputManager
+import com.strada.game.input.SensorController
+
+/**
+ * Composes the game surface and its native overlays: GL view, HUD, touch
+ * controls and the pause menu. Owns the engine and the Android services the
+ * session needs (audio, sensors).
+ */
+class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
+    val input = InputManager()
+    val audio = AudioEngine(context)
+    val engine = GameEngine(config, input, audio)
+    val hud = HUD(context)
+    val touch = TouchControls(context, input)
+    val glView = GLSurfaceView(context)
+    val renderer = GlesRenderer(context, engine, hud)
+    val pauseMenu: PauseMenu
+    private val sensor = SensorController(context, input)
+
+    init {
+        touch.leftPedals = config.leftPedals
+        glView.setEGLContextClientVersion(3)
+        glView.setEGLConfigChooser(8, 8, 8, 8, 16, 0)
+        glView.setRenderer(renderer)
+        glView.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+        addView(glView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(hud, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(touch, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        pauseMenu = PauseMenu(context, ::resume, ::restart, ::quit)
+        addView(pauseMenu, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    }
+
+    private var paused = false
+
+    fun onResume() {
+        glView.onResume()
+        audio.resume()
+        if (engine.config.sensorSteering) sensor.start()
+        if (paused) resume()
+    }
+
+    fun onPause() {
+        glView.onPause()
+        audio.pause()
+        sensor.stop()
+    }
+
+    fun togglePause(): Boolean {
+        if (paused) { resume(); pauseMenu.hide() } else { pause(); pauseMenu.show() }
+        return paused
+    }
+
+    private fun pause() {
+        paused = true
+        renderer.setPaused(true)
+        touch.releaseAll()
+    }
+
+    private fun resume() {
+        paused = false
+        renderer.setPaused(false)
+        pauseMenu.hide()
+    }
+
+    private fun restart() {
+        engine.restart()
+        resume()
+    }
+
+    private fun quit() {
+        (context as? android.app.Activity)?.finish()
+    }
+
+    fun cycleCamera() = renderer.cycleCamera()
+
+    fun release() {
+        audio.release()
+        sensor.stop()
+    }
+}
