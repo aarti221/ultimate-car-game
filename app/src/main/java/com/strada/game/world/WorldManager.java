@@ -13,6 +13,7 @@ public final class WorldManager {
     public final LampSystem lamps = new LampSystem();
     public final BridgeSystem bridges = new BridgeSystem();
     public final TunnelSystem tunnels = new TunnelSystem();
+    public final VillageSystem villages = new VillageSystem();
 
     public void init(android.content.res.AssetManager assets) {
         road.init();
@@ -23,6 +24,7 @@ public final class WorldManager {
         lamps.init();
         bridges.init(assets);
         tunnels.init(assets);
+        villages.init(assets);
     }
 
     public void update(double playerD, double heading, double vel, double dt) {
@@ -67,6 +69,11 @@ public final class WorldManager {
         setWorldUniforms(color, viewProjection, eye);
         bridges.draw(focusD);
         tunnels.draw(focusD);
+    }
+
+    /** Draws the current town's buildings (streamed by focus distance). */
+    public void drawVillages(float[] viewProjection, float[] eye, double focusD) {
+        villages.draw(viewProjection, eye, environment.light, focusD);
     }
 
     /** Draws rain streaks (already positioned) with the world program. */
@@ -120,5 +127,6 @@ public final class WorldManager {
         lamps.dispose();
         bridges.dispose();
         tunnels.dispose();
+        villages.dispose();
     }
 }
