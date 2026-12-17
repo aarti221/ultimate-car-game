@@ -13,6 +13,7 @@ public final class Environment {
     private Mesh sky;
 
     public void init() {
+        if (sky != null) sky.dispose();
         // Position xy in clip space, colour.r is the gradient factor (0 horizon, 1 zenith).
         float[] verts = {
             -1, -1, .9999f, 0, 0, 1, 0, 0, 0,
@@ -40,5 +41,8 @@ public final class Environment {
         sky.draw();
     }
 
-    public void dispose() { if (sky != null) sky.dispose(); }
+    public void dispose() {
+        if (sky != null) sky.dispose();
+        sky = null;
+    }
 }

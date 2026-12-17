@@ -7,6 +7,7 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 /**
  * Optional tilt steering. Rotates the device like a steering wheel around the
@@ -31,15 +32,26 @@ public final class SensorController implements SensorEventListener {
 
     public void start() {
         if (accelerometer == null || running) return;
-        running = true;
         neutral = Double.NaN;
-        sensors.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME,
-                new Handler(Looper.getMainLooper()));
+        try {
+            if (sensors.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME,
+                    new Handler(Looper.getMainLooper()))) {
+                running = true;
+            } else {
+                Log.w("StradaSensor", "Accelerometer listener registration refused");
+            }
+        } catch (RuntimeException e) {
+            running = false;
+            Log.w("StradaSensor", "Accelerometer unavailable; tilt steering disabled", e);
+            input.clearSensor();
+        }
     }
 
     public void stop() {
         running = false;
-        if (sensors != null) sensors.unregisterListener(this);
+        try {
+            if (sensors != null) sensors.unregisterListener(this);
+        } catch (RuntimeException ignored) { }
         input.clearSensor();
     }
 

@@ -12,6 +12,7 @@ public final class RoadSystem {
     private static final double STEP = 4;
 
     public void init() {
+        if (mesh != null) mesh.dispose();
         MeshBuilder b = new MeshBuilder();
         double[] pl = new double[3], pr = new double[3], pl2 = new double[3], pr2 = new double[3];
         double[] lat = new double[3], lat2 = new double[3], tan = new double[3];
@@ -90,5 +91,8 @@ public final class RoadSystem {
 
     public void draw() { if (mesh != null) mesh.draw(); }
 
-    public void dispose() { if (mesh != null) mesh.dispose(); }
+    public void dispose() {
+        if (mesh != null) mesh.dispose();
+        mesh = null;
+    }
 }

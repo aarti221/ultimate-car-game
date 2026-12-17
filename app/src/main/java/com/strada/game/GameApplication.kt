@@ -6,6 +6,7 @@ class GameApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        CrashLogger.install(this)
     }
 
     companion object {

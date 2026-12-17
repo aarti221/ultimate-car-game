@@ -6,13 +6,21 @@ public final class GameConfig {
     public final boolean leftPedals;
     public final boolean sensorSteering;
     public final int quality;
+    /** Experimental: prefer the Vulkan backend when the device supports it. */
+    public final boolean preferVulkan;
 
     public GameConfig(boolean mph, boolean leftPedals, boolean sensorSteering, int quality) {
+        this(mph, leftPedals, sensorSteering, quality, false);
+    }
+
+    public GameConfig(boolean mph, boolean leftPedals, boolean sensorSteering, int quality,
+                      boolean preferVulkan) {
         this.mph = mph;
         this.leftPedals = leftPedals;
         this.sensorSteering = sensorSteering;
         this.quality = quality;
+        this.preferVulkan = preferVulkan;
     }
 
-    public static GameConfig defaults() { return new GameConfig(false, false, false, 1); }
+    public static GameConfig defaults() { return new GameConfig(false, false, false, 1, false); }
 }

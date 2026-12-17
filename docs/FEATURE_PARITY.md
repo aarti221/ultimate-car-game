@@ -133,8 +133,8 @@ Reference: `strada-source/Strada-main/`.
 
 | # | Feature | Original | Native | Status |
 | --- | --- | --- | --- | --- |
-| R1 | Renderer backend | Three.js WebGL2 | `GlesRenderer` | IN PROGRESS | GLES 3.0 backend written; not built or run 
-| R2 | Vulkan future backend | — | `VulkanRenderer` stub | IN PROGRESS | Interface + unavailable Vulkan placeholder exists 
+| R1 | Renderer backend | Three.js WebGL2 | `GlesRenderer` | IN PROGRESS | GLES 3.0 backend written; built by CI; first device run crashed in TerrainSystem pre-init (fixed 2026-12-17, pending re-test on device) |
+| R2 | Vulkan backend | — | `VulkanRenderer` + NDK probe | EXPERIMENTAL | Device detection, optional manifest feature, native instance/device/graphics-queue probe (`libstrada_vulkan.so`) and a Settings toggle are implemented. Vulkan frame rendering (swapchain/pipelines/geometry) is NOT implemented; frames still render via GLES 3.0 on all devices |
 | R3 | Car paint/glass shader | `motor.js` shaders | `Material.java` | NOT STARTED |
 | R4 | Terrain/surface shader | `surface.js` | same | NOT STARTED |
 | R5 | Shadows | `light.js` | `ShadowSystem` | NOT STARTED |

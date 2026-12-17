@@ -24,6 +24,7 @@ public final class TerrainSystem {
     private final double[][] heights = new double[ALONG + 1][COLS];
 
     public void init() {
+        if (mesh != null) mesh.dispose();
         vertices = new float[(ALONG + 1) * COLS * 9];
         int[] indices = new int[ALONG * (COLS - 1) * 6];
         int k = 0;
@@ -41,6 +42,9 @@ public final class TerrainSystem {
     public void update(double playerD) { ensureWindow(playerD, false); }
 
     private void ensureWindow(double playerD, boolean force) {
+        // update() is called from the engine constructor before init() has run
+        // on the GL thread; there is no mesh to rebuild yet.
+        if (mesh == null || vertices == null) return;
         double start = Math.max(0, Math.min(Route.LENGTH - ALONG * STEP, playerD - ALONG * STEP * .5));
         if (!force && !Double.isNaN(windowStart) && Math.abs(start - windowStart) < STEP * 12) return;
         windowStart = start;
@@ -48,6 +52,7 @@ public final class TerrainSystem {
     }
 
     private void rebuild() {
+        if (mesh == null || vertices == null) return;
         for (int row = 0; row <= ALONG; row++) {
             double d = windowStart + row * STEP;
             for (int col = 0; col < COLS; col++) {
@@ -111,5 +116,10 @@ public final class TerrainSystem {
     }
 
     public void draw() { if (mesh != null) mesh.draw(); }
-    public void dispose() { if (mesh != null) mesh.dispose(); }
+    public void dispose() {
+        if (mesh != null) mesh.dispose();
+        mesh = null;
+        vertices = null;
+        windowStart = Double.NaN;
+    }
 }

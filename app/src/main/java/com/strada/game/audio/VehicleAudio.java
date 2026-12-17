@@ -45,7 +45,8 @@ public final class VehicleAudio implements Runnable {
                     .setTransferMode(AudioTrack.MODE_STREAM)
                     .build();
             track.play();
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
+            android.util.Log.w("StradaAudio", "Engine synth unavailable", e);
             track = null;
             return false;
         }
@@ -62,10 +63,11 @@ public final class VehicleAudio implements Runnable {
         if (t != null) {
             try { t.join(400); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
         }
-        if (track != null) {
-            try { track.stop(); } catch (IllegalStateException ignored) { }
-            track.release();
-            track = null;
+        AudioTrack t = track;
+        track = null;
+        if (t != null) {
+            try { t.stop(); } catch (Exception ignored) { }
+            try { t.release(); } catch (Exception ignored) { }
         }
     }
 

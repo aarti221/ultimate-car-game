@@ -13,6 +13,7 @@ public final class SettingsManager {
     private static final String KEY_SENSOR = "sensorSteering";
     private static final String KEY_QUALITY = "quality";
     private static final String KEY_SKY = "sky";
+    private static final String KEY_VULKAN = "preferVulkan";
 
     private final SharedPreferences prefs;
 
@@ -35,7 +36,10 @@ public final class SettingsManager {
     public int sky() { return prefs.getInt(KEY_SKY, 1); }
     public void setSky(int v) { prefs.edit().putInt(KEY_SKY, v).apply(); }
 
+    public boolean preferVulkan() { return prefs.getBoolean(KEY_VULKAN, false); }
+    public void setPreferVulkan(boolean v) { prefs.edit().putBoolean(KEY_VULKAN, v).apply(); }
+
     public GameConfig snapshot() {
-        return new GameConfig(mph(), leftPedals(), sensorSteering(), quality());
+        return new GameConfig(mph(), leftPedals(), sensorSteering(), quality(), preferVulkan());
     }
 }

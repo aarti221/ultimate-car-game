@@ -3,6 +3,7 @@ package com.strada.game.graphics;
 import android.content.Context;
 import android.opengl.GLES30;
 import android.opengl.GLSurfaceView;
+import android.util.Log;
 
 import com.strada.game.engine.GameEngine;
 import com.strada.game.ui.HUD;
@@ -18,6 +19,8 @@ import javax.microedition.khronos.opengles.GL10;
  * fixed-step simulation advanced in the same callback.
  */
 public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
+    private static final String TAG = "StradaGLES";
+
     private final Context context;
     private final GameEngine engine;
     private final HUD hud;
@@ -58,11 +61,46 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         GLES30.glClearColor(.32f, .36f, .40f, 1f);
         GLES30.glEnable(GLES30.GL_DEPTH_TEST);
         GLES30.glDisable(GLES30.GL_CULL_FACE);
-        colorProgram = new ShaderProgram(WORLD_VERTEX, WORLD_FRAGMENT);
-        carProgram = new ShaderProgram(CAR_VERTEX, CAR_FRAGMENT);
+        // A recreated surface (rotation, backgrounding) arrives with a fresh GL
+        // context: every handle from the previous context is dead. Drop the old
+        // programs/meshes and force a car reload instead of drawing stale VAOs.
+        disposeGlObjects();
+        car = null;
+        carId = -1;
+        try {
+            colorProgram = new ShaderProgram(WORLD_VERTEX, WORLD_FRAGMENT);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "World shader failed; rendering is disabled for this surface", e);
+            colorProgram = null;
+        }
+        try {
+            carProgram = new ShaderProgram(CAR_VERTEX, CAR_FRAGMENT);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Car shader failed; car will not be drawn", e);
+            carProgram = null;
+        }
         engine.world.init();
         engine.world.environment.setStyle(1);
         loadCar(engine.player().carId);
+    }
+
+    /** Deletes GL objects owned by this renderer; safe with null fields. */
+    private void disposeGlObjects() {
+        try {
+            if (colorProgram != null) colorProgram.dispose();
+        } catch (RuntimeException ignored) { }
+        try {
+            if (carProgram != null) carProgram.dispose();
+        } catch (RuntimeException ignored) { }
+        colorProgram = null;
+        carProgram = null;
+        if (car != null) {
+            try {
+                car.body.mesh.dispose();
+                car.wheel.mesh.dispose();
+            } catch (RuntimeException ignored) { }
+            car = null;
+        }
     }
 
     @Override
@@ -83,10 +121,12 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         camera.update(p, dt);
 
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT | GLES30.GL_DEPTH_BUFFER_BIT);
-        GLES30.glDisable(GLES30.GL_DEPTH_TEST);
-        engine.world.environment.drawSky(colorProgram, identity);
-        GLES30.glEnable(GLES30.GL_DEPTH_TEST);
-        engine.world.draw(colorProgram, camera.viewProjection(), camera.eye());
+        if (colorProgram != null) {
+            GLES30.glDisable(GLES30.GL_DEPTH_TEST);
+            engine.world.environment.drawSky(colorProgram, identity);
+            GLES30.glEnable(GLES30.GL_DEPTH_TEST);
+            engine.world.draw(colorProgram, camera.viewProjection(), camera.eye());
+        }
         drawCar(p);
 
         hud.update(p.kmh(), p.gear, p.rpm, p.maxRPM(), p.d / Route.LENGTH,
@@ -99,13 +139,15 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         try {
             car = ModelLoader.loadCar(context.getAssets(), "models/" + id + ".car");
         } catch (Exception e) {
+            Log.e(TAG, "Failed to load vehicle model " + id, e);
             car = null;
         }
     }
 
     private void drawCar(VehicleState p) {
-        if (car == null) return;
+        if (car == null || carProgram == null) return;
         if (p.carId != carId) loadCar(p.carId);
+        if (car == null) return;
 
         Route.roadPoint(p.d, p.l, 0, scratch);
         float h = (float) (Route.heading(p.d) + p.yaw);
@@ -157,12 +199,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
 
     @Override
     public void dispose() {
-        if (colorProgram != null) colorProgram.dispose();
-        if (carProgram != null) carProgram.dispose();
-        if (car != null) {
-            car.body.mesh.dispose();
-            car.wheel.mesh.dispose();
-        }
+        disposeGlObjects();
         engine.world.dispose();
     }
 

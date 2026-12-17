@@ -2,11 +2,13 @@ package com.strada.game.ui
 
 import android.content.Context
 import android.opengl.GLSurfaceView
+import android.util.Log
 import android.widget.FrameLayout
 import com.strada.game.audio.AudioEngine
 import com.strada.game.engine.GameConfig
 import com.strada.game.engine.GameEngine
 import com.strada.game.graphics.GlesRenderer
+import com.strada.game.graphics.VulkanRenderer
 import com.strada.game.input.InputManager
 import com.strada.game.input.SensorController
 
@@ -28,6 +30,16 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
 
     init {
         touch.leftPedals = config.leftPedals
+        // Vulkan frame rendering is not wired yet (see VulkanRenderer docs):
+        // surface creation always uses GLES 3.0, and a Vulkan preference only
+        // records intent + probe result. Never let probing break startup.
+        if (config.preferVulkan) {
+            try {
+                Log.i("StradaGameView", "Vulkan preferred: " + VulkanRenderer.statusFor(context))
+            } catch (e: RuntimeException) {
+                Log.w("StradaGameView", "Vulkan probe failed; continuing with GLES", e)
+            }
+        }
         glView.setEGLContextClientVersion(3)
         glView.setEGLConfigChooser(8, 8, 8, 8, 16, 0)
         glView.setRenderer(renderer)

@@ -11,8 +11,26 @@ android {
         applicationId = "com.strada.game"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
+
+        // Vulkan probe library (app/src/main/cpp). arm64 for real devices,
+        // x86_64 for emulators.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
+        externalNativeBuild {
+            cmake {
+                cppFlags += "-std=c++17"
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     buildTypes {
@@ -28,6 +46,8 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    // NDK used by CI (see .github/workflows/android-build.yml).
+    ndkVersion = "27.0.12077973"
 }
 
 // The simulation core is plain Java; run its golden-vector checks as part of

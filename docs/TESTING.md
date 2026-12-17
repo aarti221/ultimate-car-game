@@ -18,6 +18,35 @@ Node (`tools/golden/gen-route-golden.mjs`, `gen-chassis-golden.mjs`) with only
 import wiring changed (a Three.js math shim and a data-only `lineup`), never
 the simulation code itself.
 
+## Device crash found and fixed (2026-12-17)
+
+Reproduced on the Realme GT 6T (Android 16) via device automation: the main
+menu appeared, tapping **Drive** exited straight back to the launcher.
+
+Root cause (code inspection): `GameEngine`'s constructor calls
+`WorldManager.update(playerD)` before the GL thread has run
+`TerrainSystem.init()`. `TerrainSystem.ensureWindow()` then proceeded into
+`rebuild()` with `mesh == null`, throwing a NullPointerException while
+constructing `GameView` — before the GL surface existed. The golden-vector
+suites never saw it because they drive the physics classes directly.
+
+Fixes applied with it:
+
+- `TerrainSystem`/`RoadSystem`/`Environment` guard pre-init updates and null
+  their meshes on dispose (safe surface recreation).
+- `GlesRenderer` drops dead-context GL objects on surface recreation,
+  tolerates shader compile/link failures per-program, and logs car-load
+  failures instead of swallowing them.
+- `SensorController` and `VehicleAudio` failures are caught and logged;
+  tilt steering and engine audio simply stay off.
+- `CrashLogger` (installed from `GameApplication`) persists every uncaught
+  exception to `strada-crash.log` in internal and external app files, so the
+  next crash — if any — is diagnosable without shell logcat.
+
+Status: fix is in source and built by CI, but **not yet re-verified on the
+device**. Re-run the checklist below on the new APK before marking the
+Android UI TESTED.
+
 ## Not tested (blocked by the environment)
 
 - Gradle/Android build: no Android SDK is installed here. The project has not

@@ -7,6 +7,7 @@ import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.TextView
+import com.strada.game.graphics.VulkanRenderer
 import com.strada.game.save.SettingsManager
 
 /** Native settings dialog: units, handedness, sensor steering and quality. */
@@ -38,6 +39,14 @@ object SettingsScreen {
         section("Input")
         check("Tilt steering (experimental)", settings.sensorSteering()) { settings.setSensorSteering(it) }
 
+        section("Graphics")
+        check("Prefer Vulkan (experimental)", settings.preferVulkan()) { settings.setPreferVulkan(it) }
+        layout.addView(TextView(activity).apply {
+            text = VulkanRenderer.statusFor(activity)
+            textSize = 13f
+            setPadding(0, 2, 0, 6)
+        })
+
         section("Video")
         val quality = RadioGroup(activity)
         val labels = arrayOf("Low", "Medium", "High")
@@ -48,7 +57,7 @@ object SettingsScreen {
                 isChecked = settings.quality() == index
             })
         }
-        quality.setOnCheckedChangeListener { _, checked -> settings.setQuality(checked - 1) }
+        quality.setOnCheckedChangeListener { _, checked -> if (checked >= 0) settings.setQuality(checked - 1) }
         layout.addView(quality)
 
         AlertDialog.Builder(activity)

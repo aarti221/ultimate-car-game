@@ -56,7 +56,8 @@ public final class Mesh {
     public int triangleCount() { return count / 3; }
 
     public void dispose() {
-        GLES30.glDeleteVertexArrays(1, new int[]{vao}, 0);
-        GLES30.glDeleteBuffers(2, new int[]{vbo, ebo}, 0);
+        if (vao != 0) GLES30.glDeleteVertexArrays(1, new int[]{vao}, 0);
+        if (vbo != 0 || ebo != 0) GLES30.glDeleteBuffers(2, new int[]{vbo, ebo}, 0);
+        vao = vbo = ebo = 0;
     }
 }
