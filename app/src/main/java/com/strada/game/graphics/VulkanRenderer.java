@@ -90,35 +90,41 @@ public final class VulkanRenderer implements Renderer {
         return probeCache;
     }
 
-    /** Declared Vulkan hardware version, or 0 when the feature is absent. */
-    public int hardwareVersion(Context ctx) {
+    /** True when the device declares Vulkan at the given version or higher. */
+    public boolean hardwareSupported(Context ctx) {
         Context c = ctx != null ? ctx : context;
-        if (c == null || c.getPackageManager() == null) return 0;
+        if (c == null || c.getPackageManager() == null) return false;
         try {
-            if (!c.getPackageManager().hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)) {
-                return 0;
-            }
-            return c.getPackageManager().getSystemFeatureVersion(
-                    PackageManager.FEATURE_VULKAN_HARDWARE_VERSION);
+            return c.getPackageManager().hasSystemFeature(
+                    PackageManager.FEATURE_VULKAN_HARDWARE_VERSION, VULKAN_1_1);
         } catch (RuntimeException | LinkageError e) {
-            return 0;
+            return false;
         }
     }
 
-    public boolean hardwareSupported(Context ctx) {
-        return hardwareVersion(ctx) >= VULKAN_1_1;
+    /** True when any Vulkan hardware version is declared at all. */
+    public boolean hardwareReported(Context ctx) {
+        Context c = ctx != null ? ctx : context;
+        if (c == null || c.getPackageManager() == null) return false;
+        try {
+            return c.getPackageManager().hasSystemFeature(
+                    PackageManager.FEATURE_VULKAN_HARDWARE_VERSION);
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
     }
 
     /** One-line human-readable status for the Settings screen. */
     public String status(Context ctx) {
-        int version = hardwareVersion(ctx);
-        if (version == 0) return "Vulkan: not reported by this device";
-        String versionText = "Vulkan 1." + ((version >> 12) & 0x3ff) + "." + (version & 0xfff);
+        if (!hardwareReported(ctx)) return "Vulkan: not reported by this device";
         String gpu = probe();
         if (gpu != null) {
-            return versionText + " OK (" + gpu + ") — frames still via GLES (experimental)";
+            return "Vulkan 1.1+ OK (" + gpu + ") — frames still via GLES (experimental)";
         }
-        return versionText + " reported, native probe unavailable — using GLES";
+        if (hardwareSupported(ctx)) {
+            return "Vulkan 1.1+ reported, native probe unavailable — using GLES";
+        }
+        return "Vulkan reported below 1.1 — using GLES";
     }
 
     /** Static convenience used by the settings screen before any instance exists. */

@@ -63,11 +63,11 @@ public final class VehicleAudio implements Runnable {
         if (t != null) {
             try { t.join(400); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
         }
-        AudioTrack t = track;
+        AudioTrack at = track;
         track = null;
-        if (t != null) {
-            try { t.stop(); } catch (Exception ignored) { }
-            try { t.release(); } catch (Exception ignored) { }
+        if (at != null) {
+            try { at.stop(); } catch (Exception ignored) { }
+            try { at.release(); } catch (Exception ignored) { }
         }
     }
 
