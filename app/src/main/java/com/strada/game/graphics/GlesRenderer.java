@@ -55,6 +55,13 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
     private long lastFrame;
     private volatile boolean paused;
     private int width, height;
+    // Post-processing targets: multisampled scene FBO blitted to a texture,
+    // then a fullscreen ACES/vignette pass. Falls back to direct rendering
+    // if FBO creation fails on a driver.
+    private int sceneFboMs, sceneFboTex, sceneColorRb, sceneDepthRb, sceneTexture;
+    private ShaderProgram postProgram;
+    private Mesh postQuad;
+    private boolean postReady;
     private volatile boolean photoMode;
     private volatile boolean captureRequested;
     private int cameraModeBeforePhoto;
@@ -262,6 +269,16 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         if (blobMesh != null) blobMesh.dispose();
         blobMesh = null;
         smoke.dispose();
+        try {
+            deletePostTargets();
+        } catch (RuntimeException ignored) { }
+        try {
+            if (postProgram != null) postProgram.dispose();
+        } catch (RuntimeException ignored) { }
+        postProgram = null;
+        if (postQuad != null) postQuad.dispose();
+        postQuad = null;
+        postReady = false;
         for (ModelLoader.CarModel traffic : trafficModels.values()) {
             try {
                 traffic.body.mesh.dispose();
@@ -277,6 +294,94 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         this.height = height;
         GLES30.glViewport(0, 0, width, height);
         camera.setAspect((float) width / Math.max(1, height));
+        createPostTargets(width, height);
+    }
+
+    private void createPostTargets(int w, int h) {
+        deletePostTargets();
+        postReady = false;
+        if (w <= 0 || h <= 0) return;
+        try {
+            if (postProgram == null) postProgram = new ShaderProgram(POST_VERTEX, POST_FRAGMENT);
+            if (postQuad == null) {
+                postQuad = new Mesh(new float[]{-1, -1, 0, 3, -1, 0, -1, 3, 0},
+                        new int[]{0, 1, 2}, new int[]{0}, new int[]{3});
+            }
+            int[] texture = new int[1];
+            GLES30.glGenTextures(1, texture, 0);
+            sceneTexture = texture[0];
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, sceneTexture);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE);
+            GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, w, h, 0,
+                    GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null);
+
+            int[] fbo = new int[1];
+            GLES30.glGenFramebuffers(1, fbo, 0);
+            sceneFboTex = fbo[0];
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, sceneFboTex);
+            GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0,
+                    GLES30.GL_TEXTURE_2D, sceneTexture, 0);
+
+            int[] renderbuffers = new int[2];
+            GLES30.glGenRenderbuffers(2, renderbuffers, 0);
+            sceneColorRb = renderbuffers[0];
+            sceneDepthRb = renderbuffers[1];
+            GLES30.glBindRenderbuffer(GLES30.GL_RENDERBUFFER, sceneColorRb);
+            GLES30.glRenderbufferStorageMultisample(GLES30.GL_RENDERBUFFER, 4,
+                    GLES30.GL_RGBA8, w, h);
+            GLES30.glBindRenderbuffer(GLES30.GL_RENDERBUFFER, sceneDepthRb);
+            GLES30.glRenderbufferStorageMultisample(GLES30.GL_RENDERBUFFER, 4,
+                    GLES30.GL_DEPTH_COMPONENT24, w, h);
+
+            int[] msFbo = new int[1];
+            GLES30.glGenFramebuffers(1, msFbo, 0);
+            sceneFboMs = msFbo[0];
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, sceneFboMs);
+            GLES30.glFramebufferRenderbuffer(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0,
+                    GLES30.GL_RENDERBUFFER, sceneColorRb);
+            GLES30.glFramebufferRenderbuffer(GLES30.GL_FRAMEBUFFER, GLES30.GL_DEPTH_ATTACHMENT,
+                    GLES30.GL_RENDERBUFFER, sceneDepthRb);
+
+            int status = GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER);
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0);
+            postReady = status == GLES30.GL_FRAMEBUFFER_COMPLETE;
+            if (!postReady) {
+                Log.e(TAG, "Post-processing FBO incomplete: " + Integer.toHexString(status));
+                deletePostTargets();
+            }
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Post-processing setup failed; rendering direct", e);
+            postReady = false;
+            deletePostTargets();
+        }
+    }
+
+    private void deletePostTargets() {
+        if (sceneFboMs != 0) GLES30.glDeleteFramebuffers(1, new int[]{sceneFboMs}, 0);
+        if (sceneFboTex != 0) GLES30.glDeleteFramebuffers(1, new int[]{sceneFboTex}, 0);
+        if (sceneColorRb != 0) GLES30.glDeleteRenderbuffers(1, new int[]{sceneColorRb}, 0);
+        if (sceneDepthRb != 0) GLES30.glDeleteRenderbuffers(1, new int[]{sceneDepthRb}, 0);
+        if (sceneTexture != 0) GLES30.glDeleteTextures(1, new int[]{sceneTexture}, 0);
+        sceneFboMs = sceneFboTex = sceneColorRb = sceneDepthRb = sceneTexture = 0;
+    }
+
+    private void presentPost() {
+        GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, sceneFboMs);
+        GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, sceneFboTex);
+        GLES30.glBlitFramebuffer(0, 0, width, height, 0, 0, width, height,
+                GLES30.GL_COLOR_BUFFER_BIT, GLES30.GL_NEAREST);
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0);
+        GLES30.glViewport(0, 0, width, height);
+        GLES30.glDisable(GLES30.GL_DEPTH_TEST);
+        postProgram.use();
+        postProgram.setInt("uTex", 0);
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, sceneTexture);
+        postQuad.draw();
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0);
     }
 
     @Override
@@ -288,6 +393,10 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         VehicleState p = engine.player();
         camera.update(p, dt);
 
+        if (postReady) {
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, sceneFboMs);
+            GLES30.glViewport(0, 0, width, height);
+        }
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT | GLES30.GL_DEPTH_BUFFER_BIT);
         if (colorProgram != null) {
             GLES30.glDisable(GLES30.GL_DEPTH_TEST);
@@ -310,6 +419,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         drawGhost(p);
         drawTraffic();
         drawSmoke(p);
+        if (postReady) presentPost();
         if (captureRequested) {
             captureRequested = false;
             capturePhoto();
@@ -676,6 +786,38 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
               vec3 color=albedo*(uAmbient+uSunColor*ndl);
               float fog=clamp((distance(vWorld,uEye)-uFogStart)/(uFogEnd-uFogStart),0.0,1.0);
               outColor=vec4(mix(color,uFogColor,fog),1.0);
+            }
+            """;
+
+    // Fullscreen post pass: ACES tone mapping, slight saturation lift and a
+    // vignette — approximating the web renderer's output transform.
+    private static final String POST_VERTEX = """
+            #version 300 es
+            layout(location=0) in vec3 aPos;
+            out vec2 vUv;
+            void main(){
+              vUv=aPos.xy*.5+.5;
+              gl_Position=vec4(aPos,1.0);
+            }
+            """;
+
+    private static final String POST_FRAGMENT = """
+            #version 300 es
+            precision highp float;
+            in vec2 vUv;
+            uniform sampler2D uTex;
+            out vec4 outColor;
+            vec3 aces(vec3 x){
+              return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);
+            }
+            void main(){
+              vec3 c=texture(uTex,vUv).rgb;
+              c=aces(c*1.18);
+              float luma=dot(c,vec3(.299,.587,.114));
+              c=mix(vec3(luma),c,1.08);
+              vec2 d=vUv-.5;
+              c*=1.-dot(d,d)*.5;
+              outColor=vec4(c,1.0);
             }
             """;
 
