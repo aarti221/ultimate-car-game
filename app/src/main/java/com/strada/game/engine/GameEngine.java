@@ -31,6 +31,18 @@ public final class GameEngine {
 
     // Time-trial state (sectors from Route.SECTIONS).
     public final boolean trial;
+    public final boolean race;
+    public double raceTime;
+    public int racePosition = 6;
+    public int lastRacePosition = 6;
+    public double raceAge = 999;
+    public boolean raceFinished;
+    public int finishPosition = 6;
+
+    // Ghost recording/replay for time trial (samples: t, d, l, heading).
+    private final java.util.ArrayList<double[]> ghostRecording = new java.util.ArrayList<>();
+    private java.util.List<double[]> ghostSamples = java.util.Collections.emptyList();
+    private double ghostRecordAcc;
     public double trialTime;
     public int trialSector;
     public double sectorStartTime;
@@ -49,12 +61,27 @@ public final class GameEngine {
         this.player = vehicles.createPlayer(0);
         this.player.assistTour = true;
         this.trial = config.trial;
+        this.race = config.race;
         if (trial) {
             this.player.mode = "trial";
             resetTrial();
         }
+        if (race) {
+            this.player.mode = "race";
+            traffic.resetRace();
+            resetRace();
+        }
         this.physics.reset(player);
         this.world.update(player.d);
+    }
+
+    public void resetRace() {
+        raceTime = 0;
+        racePosition = 6;
+        lastRacePosition = 6;
+        raceAge = 999;
+        raceFinished = false;
+        finishPosition = 6;
     }
 
     public void resetTrial() {
@@ -66,6 +93,9 @@ public final class GameEngine {
         splitAge = 999;
         trialFinished = false;
         finishTime = 0;
+        ghostRecording.clear();
+        ghostRecordAcc = 0;
+        recordGhostSample();
     }
 
     public VehicleState player() { return player; }
@@ -77,17 +107,97 @@ public final class GameEngine {
         player.rain = world.weather.rain;
         player.cover = world.weather.cover;
         physics.step(player, controls, dt);
-        traffic.update(player, dt);
+        if (race) {
+            traffic.updateRace(player, dt);
+            stepRace(dt);
+        } else {
+            traffic.update(player, dt);
+        }
         if (trial) stepTrial(dt);
         world.update(player.d, com.strada.game.world.Route.heading(player.d) + player.yaw,
                 player.vel, dt);
         audio.drive(player);
     }
 
+    private void stepRace(double dt) {
+        raceAge += dt;
+        if (raceFinished) return;
+        raceTime += dt;
+        int pos = 1;
+        for (int i = 0; i < 5; i++) {
+            if (traffic.cars()[i].d > player.d) pos++;
+        }
+        racePosition = pos;
+        if (pos != lastRacePosition) {
+            lastRacePosition = pos;
+            raceAge = 0;
+        }
+        if (player.d >= com.strada.game.world.Route.LENGTH - 10) {
+            raceFinished = true;
+            finishPosition = pos;
+            raceAge = 0;
+        }
+    }
+
+    /** Short-lived HUD message for race position changes/finish, or null. */
+    public String raceHudMessage() {
+        if (!race) return null;
+        if (raceFinished) return "FINISH  P" + finishPosition + "  " + com.strada.game.world.Route.timeStr(raceTime);
+        if (raceAge < 4) return "P" + racePosition;
+        return null;
+    }
+
+    // ---- ghost recording / replay (trial only) ----
+
+    public void setGhost(java.util.List<double[]> samples) {
+        ghostSamples = samples == null ? java.util.Collections.emptyList() : samples;
+    }
+
+    public boolean hasGhost() { return !ghostSamples.isEmpty(); }
+
+    /** Interpolated ghost pose {d, l, heading} at trial time t, or null. */
+    public double[] ghostPoseAt(double t) {
+        if (ghostSamples.isEmpty()) return null;
+        if (t <= ghostSamples.get(0)[0]) return ghostSamples.get(0);
+        double[] last = ghostSamples.get(ghostSamples.size() - 1);
+        if (t >= last[0]) return null;
+        int idx = (int) (t / .25);
+        if (idx < 0) idx = 0;
+        if (idx >= ghostSamples.size() - 1) idx = ghostSamples.size() - 2;
+        double[] a = ghostSamples.get(idx);
+        double[] b = ghostSamples.get(idx + 1);
+        double span = Math.max(1e-6, b[0] - a[0]);
+        double f = (t - a[0]) / span;
+        return new double[]{a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f};
+    }
+
+    /** CSV of the current recording (t,d,l,heading per line), for saving a best run. */
+    public String recordingCsv() {
+        StringBuilder out = new StringBuilder(ghostRecording.size() * 24);
+        for (double[] s : ghostRecording) {
+            out.append(String.format(java.util.Locale.US, "%.3f,%.3f,%.3f,%.5f%n", s[0], s[1], s[2], s[3]));
+        }
+        return out.toString();
+    }
+
+    public java.util.List<double[]> recordingCopy() {
+        return new java.util.ArrayList<>(ghostRecording);
+    }
+
+    private void recordGhostSample() {
+        double heading = com.strada.game.world.Route.heading(player.d) + player.yaw;
+        ghostRecording.add(new double[]{trialTime, player.d, player.l, heading});
+    }
+
     private void stepTrial(double dt) {
         splitAge += dt;
         if (trialFinished) return;
         trialTime += dt;
+        ghostRecordAcc += dt;
+        if (ghostRecordAcc >= .25) {
+            ghostRecordAcc = 0;
+            recordGhostSample();
+        }
         com.strada.game.world.Route.Section[] sections = com.strada.game.world.Route.SECTIONS;
         while (trialSector < sections.length - 1 && player.d >= sections[trialSector + 1].start) {
             trialSector++;
@@ -122,7 +232,12 @@ public final class GameEngine {
         player.l = 1.38;
         player.mode = "drive";
         physics.reset(player);
-        traffic.reset(player.d);
+        if (race) {
+            traffic.resetRace();
+            resetRace();
+        } else {
+            traffic.reset(player.d);
+        }
         if (trial) resetTrial();
         world.update(player.d);
         audio.reset(player);

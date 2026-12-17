@@ -12,6 +12,8 @@ public final class GameConfig {
     public final int carId;
     /** Time-trial mode (sector timing) instead of free drive. */
     public final boolean trial;
+    /** Road race against traffic-system rivals instead of free drive. */
+    public final boolean race;
 
     public GameConfig(boolean mph, boolean leftPedals, boolean sensorSteering, int quality) {
         this(mph, leftPedals, sensorSteering, quality, false, 0, false);
@@ -29,6 +31,11 @@ public final class GameConfig {
 
     public GameConfig(boolean mph, boolean leftPedals, boolean sensorSteering, int quality,
                       boolean preferVulkan, int carId, boolean trial) {
+        this(mph, leftPedals, sensorSteering, quality, preferVulkan, carId, trial, false);
+    }
+
+    public GameConfig(boolean mph, boolean leftPedals, boolean sensorSteering, int quality,
+                      boolean preferVulkan, int carId, boolean trial, boolean race) {
         this.mph = mph;
         this.leftPedals = leftPedals;
         this.sensorSteering = sensorSteering;
@@ -36,10 +43,15 @@ public final class GameConfig {
         this.preferVulkan = preferVulkan;
         this.carId = Math.max(0, Math.min(2, carId));
         this.trial = trial;
+        this.race = race;
     }
 
     public GameConfig withTrial(boolean trial) {
-        return new GameConfig(mph, leftPedals, sensorSteering, quality, preferVulkan, carId, trial);
+        return new GameConfig(mph, leftPedals, sensorSteering, quality, preferVulkan, carId, trial, race);
+    }
+
+    public GameConfig withModes(boolean trial, boolean race) {
+        return new GameConfig(mph, leftPedals, sensorSteering, quality, preferVulkan, carId, trial, race);
     }
 
     public static GameConfig defaults() { return new GameConfig(false, false, false, 1, false, 0, false); }

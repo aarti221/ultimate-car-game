@@ -15,13 +15,15 @@ class GameActivity : Activity() {
 
     companion object {
         const val EXTRA_TRIAL = "com.strada.game.TRIAL"
+        const val EXTRA_RACE = "com.strada.game.RACE"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val trial = intent?.getBooleanExtra(EXTRA_TRIAL, false) ?: false
-        game = GameView(this, SettingsManager(this).snapshot().withTrial(trial))
+        val race = intent?.getBooleanExtra(EXTRA_RACE, false) ?: false
+        game = GameView(this, SettingsManager(this).snapshot().withModes(trial, race))
         setContentView(game)
         hideSystemUi()
     }

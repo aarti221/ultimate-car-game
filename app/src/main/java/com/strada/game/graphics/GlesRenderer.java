@@ -59,12 +59,44 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
     private static final float[][] PAINT = {
         {.384f, .416f, .463f}, {.671f, .118f, .039f}, {.055f, .318f, .282f},
         {.72f, .68f, .62f}, {.25f, .38f, .58f}, {.55f, .48f, .30f},
+        {.55f, .85f, 1f}, // trial ghost
     };
 
     public GlesRenderer(Context context, GameEngine engine, HUD hud) {
         this.context = context;
         this.engine = engine;
         this.hud = hud;
+        if (engine.trial) loadGhost();
+    }
+
+    private void loadGhost() {
+        try {
+            java.io.File file = new File(context.getFilesDir(), "ghost.csv");
+            if (!file.exists()) return;
+            java.util.List<double[]> samples = new java.util.ArrayList<>();
+            for (String line : java.nio.file.Files.readAllLines(file.toPath())) {
+                String[] parts = line.split(",");
+                if (parts.length == 4) {
+                    samples.add(new double[]{
+                            Double.parseDouble(parts[0]), Double.parseDouble(parts[1]),
+                            Double.parseDouble(parts[2]), Double.parseDouble(parts[3])});
+                }
+            }
+            if (!samples.isEmpty()) engine.setGhost(samples);
+        } catch (Exception e) {
+            Log.w(TAG, "Ghost load failed", e);
+        }
+    }
+
+    private void saveGhost() {
+        try {
+            java.nio.file.Files.writeString(
+                    new File(context.getFilesDir(), "ghost.csv").toPath(),
+                    engine.recordingCsv());
+            engine.setGhost(engine.recordingCopy());
+        } catch (Exception e) {
+            Log.w(TAG, "Ghost save failed", e);
+        }
     }
 
     @Override public String backend() { return "OpenGL ES 3.0"; }
@@ -255,6 +287,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             engine.world.drawRain(colorProgram, camera.viewProjection(), camera.eye());
         }
         drawCar(p);
+        drawGhost(p);
         drawTraffic();
         if (captureRequested) {
             captureRequested = false;
@@ -270,6 +303,10 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
 
     /** Trial split/finish message wins; otherwise ride warnings. */
     private String hudText(VehicleState p) {
+        if (engine.race) {
+            String race = engine.raceHudMessage();
+            if (race != null) return race;
+        }
         if (engine.trial) {
             if (!engine.trialFinished) {
                 trialBestHandled = false;
@@ -283,6 +320,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
                     if (best <= 0 || engine.finishTime < best) {
                         settings.setBestTrial(engine.finishTime);
                         trialNewBest = true;
+                        saveGhost();
                     }
                 } catch (RuntimeException e) {
                     Log.w(TAG, "Could not persist best trial time", e);
@@ -360,6 +398,16 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             Log.e(TAG, "Failed to load traffic model " + model, e);
             return null;
         }
+    }
+
+    /** Draws the recorded best-run ghost car during a time trial. */
+    private void drawGhost(VehicleState p) {
+        if (!engine.trial || car == null || carProgram == null || camera.mode() >= 4) return;
+        double[] pose = engine.ghostPoseAt(engine.trialTime);
+        if (pose == null) return;
+        Route.roadPoint(pose[0], pose[1], 0, scratch);
+        drawVehicleMesh(car, (float) scratch[0], (float) scratch[1], (float) scratch[2],
+                (float) pose[2], 0f, 0f, 0f, 0f, 0f, PAINT.length - 1);
     }
 
     private void drawTraffic() {

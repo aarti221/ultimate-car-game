@@ -24,6 +24,10 @@ class MainActivity : Activity() {
                     startActivity(Intent(this, GameActivity::class.java)
                         .putExtra(GameActivity.EXTRA_TRIAL, true))
                 },
+                onRace = {
+                    startActivity(Intent(this, GameActivity::class.java)
+                        .putExtra(GameActivity.EXTRA_RACE, true))
+                },
                 onSettings = { SettingsScreen.show(this, settings) },
                 onAbout = {
                     AlertDialog.Builder(this)

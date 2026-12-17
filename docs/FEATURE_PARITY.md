@@ -89,8 +89,8 @@ Reference: `strada-source/Strada-main/`.
 | # | Feature | Original | Native | Status |
 | --- | --- | --- | --- | --- |
 | G1 | Free drive | `drive.js` | `GameEngine` | TESTED | Free drive runs in the engine code; golden vectors pass; not device-tested 
-| G2 | Time trial + rival/ghost | `trial.js`, `sectors.js` | `GameEngine` trial mode | IN PROGRESS | Sector splits (Route.SECTIONS), finish time and persisted best time implemented; rival/ghost car not ported |
-| G3 | Road race (6 cars) | `race.js` | same | NOT STARTED |
+| G2 | Time trial + rival/ghost | `trial.js`, `sectors.js` | `GameEngine` trial mode | IN PROGRESS | Sector splits, finish time, persisted best time and a ghost replay of the best run (recorded samples drawn as a pale car) implemented; original rival/ghost presentation simplified |
+| G3 | Road race (6 cars) | `race.js` | `GameEngine` race mode + `TrafficSystem` | IN PROGRESS | Simplified 6-car road race: staggered grid start, five AI rivals with cruise speeds and gap keeping, live position (P1-P6) flashes and finish position/time. Race lifecycle, grids presentation and rival behaviours from race.js/rival.js not ported |
 | G4 | Private two-driver drive | `duo.js`, `private-link.js`, `server/` | same | NOT STARTED |
 | G5 | Sectors and split notices | `sectors.js` | `GameEngine` + HUD | IN PROGRESS | Split flashes on the HUD warning line (sector name + time) and finish/best notices; full split board not ported |
 | G6 | Journey bookmark/checkpoint | `journey.js` | `SaveManager` | NOT STARTED |

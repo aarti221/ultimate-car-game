@@ -49,6 +49,54 @@ public final class TrafficSystem {
         }
     }
 
+    /** Race grid: five rivals ahead of the player, no recycling. Cars 5-6 park off-screen. */
+    public void resetRace() {
+        for (int i = 0; i < cars.length; i++) {
+            Car c = cars[i];
+            if (i < 5) {
+                c.oncoming = false;
+                c.d = (i + 1) * 9.0;
+                c.l = (i % 2 == 0) ? 1.9 : -1.9;
+                c.cruise = 24 + i * 1.6 + random.nextDouble() * 1.5;
+                c.speed = 0;
+            } else {
+                c.d = -1000;
+                c.speed = 0;
+            }
+        }
+    }
+
+    /** Race update: rivals accelerate to cruise, keep gaps, never recycle. */
+    public void updateRace(VehicleState player, double dt) {
+        if (dt <= 0) return;
+        for (int i = 0; i < 5; i++) {
+            Car c = cars[i];
+            double target = c.cruise;
+            for (int j = 0; j < 5; j++) {
+                if (j == i) continue;
+                double gap = cars[j].d - c.d;
+                if (gap > 0 && gap < 24 && Math.abs(cars[j].l - c.l) < 1.8) {
+                    target = Math.min(target, cars[j].speed);
+                }
+            }
+            double distToPlayer = c.d - player.d;
+            if (distToPlayer > 0 && distToPlayer < 30 && Math.abs(c.l - player.l) < 1.8) {
+                target = Math.min(target, Math.max(player.vel, c.speed));
+            }
+            c.speed += (target - c.speed) * Math.min(1, (target > c.speed ? 6.5 : 5.0) * dt / Math.max(1, c.speed * .12 + 1));
+            if (Math.abs(c.speed) < .01 && target > 1) c.speed = Math.min(target, 6 * dt + .5);
+            c.d += c.speed * dt;
+            c.spin += c.speed * dt / .34;
+            if (c.d > com.strada.game.world.Route.LENGTH) c.d = com.strada.game.world.Route.LENGTH;
+            if (Math.abs(c.d - player.d) < 6 && Math.abs(c.l - player.l) < 1.6) {
+                c.speed += 6 * dt;
+                c.d += 2 * dt;
+                player.vel *= (1 - Math.min(.5, 1.2 * dt));
+                player.scrape = Math.max(player.scrape, .3);
+            }
+        }
+    }
+
     public void update(VehicleState player, double dt) {
         if (dt <= 0) return;
         for (Car c : cars) {
