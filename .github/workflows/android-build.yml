@@ -18,7 +18,6 @@ jobs:
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
       ANDROID_HOME: /usr/local/lib/android/sdk
       TERM: xterm
-      # Increase memory for Android build
       _JAVA_OPTIONS: "-Xmx2048m"
 
     steps:
@@ -32,40 +31,29 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-          # Configure Gradle to use this Java distribution
-          cache-type: 'deps'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          # SDK API level - project targets API 35
-          api-level: 35
-          # NDK level - needed for native compilation
-          ndk-level: 25
-          # This action sets up ANDROID_HOME and accepts licenses
+      - name: Verify SDK setup
+        run: |
+          echo "ANDROID_HOME: $ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT: $ANDROID_SDK_ROOT"
+          ls -la "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 2>&1 || echo "sdkmanager not at expected path"
 
-      - name: Accept Android licenses
-        # Run sdkmanager to accept all licenses
+      - name: Accept SDK licenses
         run: |
           if [ -f "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
-            echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses 2>&1 | tail -5
+            echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses 2>&1 | tail -3
           else
-            echo "SDK manager not found at expected path"
+            echo "SDK manager not found, skipping license acceptance"
           fi
 
       - name: Build APK
-        # Run the Gradle build for the debug APK
         run: |
           chmod +x gradlew
-          echo "Starting Gradle build..."
-          ./gradlew :app:assembleDebug --no-daemon --info 2>&1 | tail -50
-          echo "Build completed"
+          ./gradlew :app:assembleDebug --no-daemon 2>&1 | tail -30
 
-      - name: Upload APK Artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
-          # Path relative to working-directory: ./ultimate-car-game
           path: app/build/outputs/apk/debug/*.apk
-          # Enable overwrite to replace previous artifacts
           overwrite: true
