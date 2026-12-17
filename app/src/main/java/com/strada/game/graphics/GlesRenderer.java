@@ -90,9 +90,9 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
 
     private void saveGhost() {
         try {
-            java.nio.file.Files.writeString(
+            java.nio.file.Files.write(
                     new File(context.getFilesDir(), "ghost.csv").toPath(),
-                    engine.recordingCsv());
+                    engine.recordingCsv().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             engine.setGhost(engine.recordingCopy());
         } catch (Exception e) {
             Log.w(TAG, "Ghost save failed", e);
