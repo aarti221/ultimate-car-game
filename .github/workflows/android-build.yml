@@ -31,14 +31,12 @@ jobs:
 
       - name: Install Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          api-level: 35
-          ndk-level: 25
-          # This action sets up ANDROID_HOME and accepts licenses
 
-      - name: Install build tools
+      - name: Accept SDK licenses
         run: |
-          ANDROID_ROOT="${ANDROID_HOME}" "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest" 2>&1 || true
+          if [ -f "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses 2>&1 | tail -5
+          fi
 
       - name: Build APK
         run: |
