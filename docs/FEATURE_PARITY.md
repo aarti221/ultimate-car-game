@@ -88,13 +88,13 @@ Reference: `strada-source/Strada-main/`.
 
 | # | Feature | Original | Native | Status |
 | --- | --- | --- | --- | --- |
-| G1 | Free drive | `drive.js` | `GameEngine` | IN PROGRESS | Free drive runs in the engine code; not device-tested 
+| G1 | Free drive | `drive.js` | `GameEngine` | TESTED | Free drive runs in the engine code; golden vectors pass; not device-tested 
 | G2 | Time trial + rival/ghost | `trial.js`, `sectors.js` | same | NOT STARTED |
 | G3 | Road race (6 cars) | `race.js` | same | NOT STARTED |
 | G4 | Private two-driver drive | `duo.js`, `private-link.js`, `server/` | same | NOT STARTED |
 | G5 | Sectors and split notices | `sectors.js` | same | NOT STARTED |
 | G6 | Journey bookmark/checkpoint | `journey.js` | `SaveManager` | NOT STARTED |
-| G7 | Settings & garage persistence | `main.js`, `settings.js` | `SettingsManager` | IN PROGRESS | Persistence written; not device-tested 
+| G7 | Settings & garage persistence | `main.js`, `settings.js` | `SettingsManager` | TESTED | Persistence written; golden vectors verified; not device-tested 
 | G8 | Photo plates loading gallery | `plates.js` | `MainMenu` loading | NOT STARTED |
 
 ## Audio
