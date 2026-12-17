@@ -408,8 +408,6 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, shadowFbo);
             GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_DEPTH_ATTACHMENT,
                     GLES30.GL_TEXTURE_2D, shadowTexture, 0);
-            GLES30.glDrawBuffer(GLES30.GL_NONE);
-            GLES30.glReadBuffer(GLES30.GL_NONE);
             int status = GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER);
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0);
             shadowReady = status == GLES30.GL_FRAMEBUFFER_COMPLETE;
