@@ -17,14 +17,18 @@ public final class CarModelTest {
     private static int checks, failures;
 
     public static void main(String[] args) throws Exception {
-        Path base = Path.of(args.length > 0 ? args[0]
-                : "strada-source/Strada-main/public/models");
+        // Default to the in-repo app assets (present in git and in CI). The
+        // gitignored reference archive under strada-source/ also works when
+        // passed explicitly, and adds the extra 0-lite.car coverage below.
+        Path base = Path.of(args.length > 0 ? args[0] : "app/src/main/assets/models");
         checkCar(base.resolve("0.car"), .842f, .352f, .340f, 1.338f, -1.202f, 2.274f,
                 87564, 342420, 7124, 30216);
         checkCar(base.resolve("2.car"), .823f, .334f, .322f, 1.313f, -1.177f, 2.208f,
                 80521, 364728, 6967, 29640);
-        checkCar(base.resolve("0-lite.car"), .842f, .352f, .340f, 1.338f, -1.202f, 2.274f,
-                5814, 21930, 276, 1038);
+        if (Files.exists(base.resolve("0-lite.car"))) {
+            checkCar(base.resolve("0-lite.car"), .842f, .352f, .340f, 1.338f, -1.202f, 2.274f,
+                    5814, 21930, 276, 1038);
+        }
 
         boolean rejected = false;
         try {

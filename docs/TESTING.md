@@ -11,7 +11,7 @@ OpenJDK 21, no Android SDK.
 | --- | --- | --- |
 | Route math port vs original JS (7,153 golden rows / 12,500 checks) | `tools/run-tests.sh` | **PASS** (0 failures) |
 | Vehicle chassis/suspension/powertrain/brakes port vs original JS (3 cars × 10 s, 360 rows / 23,400 checks) | `tools/run-tests.sh` | **PASS** (0 failures) |
-| Vehicle mesh parser on the real `0.car`, `2.car`, `0-lite.car` files (40 checks) | `tools/run-tests.sh` | **PASS** (0 failures) |
+| Vehicle mesh parser on the real `0.car`, `2.car` files (27 checks; 40 when the reference archive's `0-lite.car` is also present) | `tools/run-tests.sh` | **PASS** (0 failures) |
 
 The golden data is produced by executing the original JavaScript modules in
 Node (`tools/golden/gen-route-golden.mjs`, `gen-chassis-golden.mjs`) with only
