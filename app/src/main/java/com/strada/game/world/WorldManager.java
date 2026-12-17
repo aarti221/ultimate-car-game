@@ -18,6 +18,7 @@ public final class WorldManager {
     public final BasinSystem basin = new BasinSystem();
     public final CrinaleSystem crinale = new CrinaleSystem();
     public final StonesSystem stones = new StonesSystem();
+    public final SiteSystem sites = new SiteSystem();
     /** Shadow camera matrix + availability, set by the renderer each frame. */
     public float[] lightVP;
     public boolean shadowEnabled;
@@ -36,6 +37,7 @@ public final class WorldManager {
         basin.init(assets);
         crinale.init(assets);
         stones.init(assets);
+        sites.init(assets);
     }
 
     public void update(double playerD, double heading, double vel, double dt) {
@@ -84,6 +86,7 @@ public final class WorldManager {
         color.use();
         setWorldUniforms(color, viewProjection, eye);
         stones.draw(focusD);
+        sites.draw(focusD);
     }
 
     /** Draws the viaducts and tunnel bores near the player. */
@@ -181,5 +184,6 @@ public final class WorldManager {
         basin.dispose();
         crinale.dispose();
         stones.dispose();
+        sites.dispose();
     }
 }

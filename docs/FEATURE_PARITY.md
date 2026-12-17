@@ -19,12 +19,12 @@ Reference: `strada-source/Strada-main/`.
 | W5 | Tunnels (10 spans) | `tunnels.js` (GAL1) | `TunnelSystem.java` + `Gal1Data.java` | IN PROGRESS | GAL1 survey parsed and placed on the route frame (validated: 40 blocks, 581,404 verts); simplified tint materials and LOD prefixes; per-tunnel enamel atlas/lamp tiers not ported. Device verification pending |
 | W6 | Bridges/viaducts (11 spans) | `bridges.js` (PNT5) | `BridgeSystem.java` + `Pnt5Data.java` | IN PROGRESS | PNT5 survey parsed and drawn world-baked (validated: 39 sections, 713,077 verts) with distance LOD; dressed masonry atlas/weathering shader not ported. Device verification pending |
 | W7 | Towns/villages | `villages.js` (SER1) | `VillageSystem.java` | IN PROGRESS | SER1 kits parsed (validated: 74 kits, 125,994 verts); buildings placed along both street sides of all 10 towns with the original side-heading transform and atlas-tile shader, streamed one town at a time. Street furniture, paving, shelter AO and weathering not ported. Device verification pending |
-| W8 | Lake basin & island fortress | `basin.js`, `forte.js` | `BasinSystem.java` (lago) | IN PROGRESS | LAGO tiles parsed and drawn near the route start (lago 229,827 + promontorio 62,099 verts validated); planar reflection target and the island fortress (FOR1) not ported |
+| W8 | Lake basin & island fortress | `basin.js`, `forte.js` | `BasinSystem.java`, `SiteSystem.java` (forte) | IN PROGRESS | LAGO tiles + promontorio headland drawn near route start and Rocca dell’Airone fortress survey baked and drawn in its [1688, 4992] window; planar lake reflection not ported |
 | W9 | Waterfall & creeks | `cascata.js`, `creek.js` | same | NOT STARTED | |
 | W10 | Cable car | `funivia.js` | same | NOT STARTED | |
-| W11 | Observatory | `osservatorio.js` | same | NOT STARTED | |
-| W12 | Lighthouse (Punta Stella) | `stella.js` | same | NOT STARTED | |
-| W13 | Harbour | `porto.js` | same | NOT STARTED | |
+| W11 | Observatory | `osservatorio.js` | `SiteSystem.java` (OBS1) | IN PROGRESS | Survey parsed (25,001 verts) and drawn in its [17720, 18720) window with header placement; observatory dome slot animation and custom shader not ported |
+| W12 | Lighthouse (Punta Stella) | `stella.js` | `SiteSystem.java` (STL1) | IN PROGRESS | Four batches (81,489 verts) placed on the finish tangent with near/far switch at FINISH-248; rotating Fresnel lantern drawn at rest, atlas/paving textures not ported |
+| W13 | Harbour | `porto.js` | `SiteSystem.java` (PRT1) | IN PROGRESS | Survey parsed (23,383 verts) and drawn in its [8380, 9320] window with header east/north/yaw; boat bob and water shader not ported |
 | W14 | Cliffs/ridge/stone | `falesia.js`, `crinale.js`, `pietra.js` | `CrinaleSystem.java`, `StonesSystem.java` | IN PROGRESS | Crinale elevation grid ported faithfully (2719x24, windowed drawRange); pietra/falesia beds scattered procedurally (original nature-survey instancing and erosion shape-keys not ported) |
 | W15 | Forests & vegetation | `vegetation.js`, `nature.js`, `bosco.js` | `VegetationSystem.java` | IN PROGRESS | Simplified procedural trees (trunk + 2 canopy tiers) placed by the original forest bands; textured instanced trees not ported |
 | W16 | Ivy/understory/sprigs | `ivy.js`, `sottobosco.js`, `sprigs.js` | same | NOT STARTED | |
