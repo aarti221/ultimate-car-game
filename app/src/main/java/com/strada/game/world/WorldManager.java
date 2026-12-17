@@ -15,6 +15,9 @@ public final class WorldManager {
     public final TunnelSystem tunnels = new TunnelSystem();
     public final VillageSystem villages = new VillageSystem();
     public final SignSystem signs = new SignSystem();
+    public final BasinSystem basin = new BasinSystem();
+    public final CrinaleSystem crinale = new CrinaleSystem();
+    public final StonesSystem stones = new StonesSystem();
 
     public void init(android.content.res.AssetManager assets) {
         road.init();
@@ -27,6 +30,9 @@ public final class WorldManager {
         tunnels.init(assets);
         villages.init(assets);
         signs.init();
+        basin.init(assets);
+        crinale.init(assets);
+        stones.init(assets);
     }
 
     public void update(double playerD, double heading, double vel, double dt) {
@@ -66,6 +72,12 @@ public final class WorldManager {
         signs.draw();
     }
 
+    public void drawStones(ShaderProgram color, float[] viewProjection, float[] eye, double focusD) {
+        color.use();
+        setWorldUniforms(color, viewProjection, eye);
+        stones.draw(focusD);
+    }
+
     /** Draws the viaducts and tunnel bores near the player. */
     public void drawStructures(ShaderProgram color, float[] viewProjection, float[] eye, double focusD) {
         color.use();
@@ -77,6 +89,17 @@ public final class WorldManager {
     /** Draws the current town's buildings (streamed by focus distance). */
     public void drawVillages(float[] viewProjection, float[] eye, double focusD) {
         villages.draw(viewProjection, eye, environment.light, focusD);
+    }
+
+    /** Draws lake-basin tiles near the route start. */
+    public void drawBasin(ShaderProgram color, float[] viewProjection, float[] eye, double focusD) {
+        basin.draw(color, viewProjection, eye, environment.light, focusD);
+    }
+
+    /** Draws the distant ridge window around the player (terrain program). */
+    public void drawCrinale(ShaderProgram terrainProgram, boolean textured, int ground, int rock,
+                            float[] viewProjection, float[] eye, double focusD) {
+        crinale.draw(terrainProgram, textured, ground, rock, viewProjection, eye, environment.light, focusD);
     }
 
     /** Draws rain streaks (already positioned) with the world program. */
@@ -132,5 +155,8 @@ public final class WorldManager {
         tunnels.dispose();
         villages.dispose();
         signs.dispose();
+        basin.dispose();
+        crinale.dispose();
+        stones.dispose();
     }
 }

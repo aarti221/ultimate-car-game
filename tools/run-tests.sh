@@ -31,11 +31,15 @@ javac -d "$OUT" \
   app/src/main/java/com/strada/game/graphics/Pnt5Data.java \
   app/src/main/java/com/strada/game/graphics/Ser1Data.java \
   app/src/main/java/com/strada/game/world/Gal1Data.java \
+  app/src/main/java/com/strada/game/world/LagoData.java \
+  app/src/main/java/com/strada/game/graphics/BedData.java \
   app/src/test/java/com/strada/game/world/RouteGoldenTest.java \
   app/src/test/java/com/strada/game/physics/ChassisGoldenTest.java \
   app/src/test/java/com/strada/game/graphics/CarModelTest.java \
   app/src/test/java/com/strada/game/graphics/BridgeTunnelDataTest.java \
-  app/src/test/java/com/strada/game/graphics/Ser1DataTest.java
+  app/src/test/java/com/strada/game/graphics/Ser1DataTest.java \
+  app/src/test/java/com/strada/game/graphics/LagoDataTest.java \
+  app/src/test/java/com/strada/game/graphics/BedDataTest.java
 
 echo "== Route =="
 java -cp "$OUT" com.strada.game.world.RouteGoldenTest
@@ -51,3 +55,9 @@ java -cp "$OUT" com.strada.game.graphics.BridgeTunnelDataTest
 
 echo "== Village data =="
 java -cp "$OUT" com.strada.game.graphics.Ser1DataTest
+
+echo "== LAGO data =="
+java -cp "$OUT" com.strada.game.graphics.LagoDataTest
+
+echo "== Bed data =="
+java -cp "$OUT" com.strada.game.graphics.BedDataTest

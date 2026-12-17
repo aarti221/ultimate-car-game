@@ -19,6 +19,14 @@ public final class MeshBuilder {
         data[size++] = r; data[size++] = g; data[size++] = b;
     }
 
+    /** Appends one raw index (for instanced/scattered geometry). */
+    public void addIndex(int index) {
+        if (indexCount + 1 > indices.length) indices = Arrays.copyOf(indices, indices.length * 2);
+        indices[indexCount++] = index;
+    }
+
+    public int indexCount() { return indexCount; }
+
     /** Adds a quad given in perimeter order. */
     public void quad(int a, int b, int c, int d) {
         if (indexCount + 6 > indices.length) indices = Arrays.copyOf(indices, indices.length * 2);

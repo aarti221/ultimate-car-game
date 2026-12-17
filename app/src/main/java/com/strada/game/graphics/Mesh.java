@@ -45,8 +45,16 @@ public final class Mesh {
 
     /** Draws a prefix of the index buffer (LOD tiers share one vertex stream). */
     public void drawRange(int indexCount) {
+        drawRange(0, indexCount);
+    }
+
+    /** Draws an index range (byte offset = indexOffset * 4 for uint indices). */
+    public void drawRange(int indexOffset, int indexCount) {
         GLES30.glBindVertexArray(vao);
-        GLES30.glDrawElements(GLES30.GL_TRIANGLES, Math.min(indexCount, count), GLES30.GL_UNSIGNED_INT, 0);
+        int n = Math.min(indexCount, Math.max(0, count - indexOffset));
+        if (n > 0) {
+            GLES30.glDrawElements(GLES30.GL_TRIANGLES, n, GLES30.GL_UNSIGNED_INT, indexOffset * 4);
+        }
         GLES30.glBindVertexArray(0);
     }
 
