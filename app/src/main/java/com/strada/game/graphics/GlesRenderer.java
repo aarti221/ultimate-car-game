@@ -1,9 +1,22 @@
 package com.strada.game.graphics;
 
+import android.content.ContentValues;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.opengl.GLES30;
 import android.opengl.GLSurfaceView;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.util.Log;
+import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
 
 import com.strada.game.engine.GameEngine;
 import com.strada.game.ui.HUD;
@@ -39,6 +52,9 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
     private long lastFrame;
     private volatile boolean paused;
     private int width, height;
+    private volatile boolean photoMode;
+    private volatile boolean captureRequested;
+    private int cameraModeBeforePhoto;
 
     private static final float[][] PAINT = {
         {.384f, .416f, .463f}, {.671f, .118f, .039f}, {.055f, .318f, .282f},
@@ -60,6 +76,74 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
     }
 
     public void cycleCamera() { camera.cycle(); }
+
+    /** Enters/leaves photo mode: orbit camera, frozen simulation. */
+    public void setPhotoMode(boolean on) {
+        if (on == photoMode) return;
+        photoMode = on;
+        if (on) {
+            cameraModeBeforePhoto = camera.mode();
+            camera.setMode(Camera.PHOTO_ORBIT);
+        } else {
+            camera.setMode(cameraModeBeforePhoto);
+        }
+    }
+
+    public boolean photoMode() { return photoMode; }
+
+    /** Requests a still capture on the next rendered frame. */
+    public void requestCapture() { captureRequested = true; }
+
+    private void capturePhoto() {
+        if (width <= 0 || height <= 0) return;
+        IntBuffer buffer = IntBuffer.allocate(width * height);
+        GLES30.glReadPixels(0, 0, width, height, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, buffer);
+        byte[] pixels = new byte[width * height * 4];
+        buffer.rewind();
+        byte[] raw = new byte[width * height * 4];
+        java.nio.ByteBuffer.wrap(raw).asIntBuffer().put(buffer.array());
+        int rowBytes = width * 4;
+        for (int y = 0; y < height; y++) {
+            System.arraycopy(raw, y * rowBytes, pixels, (height - 1 - y) * rowBytes, rowBytes);
+        }
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        bitmap.copyPixelsFromBuffer(ByteBuffer.wrap(pixels));
+
+        String name = "strada-photo-" + System.currentTimeMillis() + ".jpg";
+        boolean saved = false;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Images.Media.DISPLAY_NAME, name);
+                values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                values.put(MediaStore.Images.Media.RELATIVE_PATH,
+                        Environment.DIRECTORY_DCIM + "/Strada");
+                android.net.Uri uri = context.getContentResolver().insert(
+                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                if (uri != null) {
+                    try (OutputStream out = context.getContentResolver().openOutputStream(uri)) {
+                        saved = out != null && bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out);
+                    }
+                }
+            } else {
+                File dir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+                if (dir != null) {
+                    if (!dir.exists()) dir.mkdirs();
+                    try (FileOutputStream out = new FileOutputStream(new File(dir, name))) {
+                        saved = bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out);
+                    }
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            Log.e(TAG, "Photo save failed", e);
+        }
+        bitmap.recycle();
+        final boolean ok = saved;
+        hud.post(() -> Toast.makeText(context,
+                ok ? "Photo saved to gallery" : "Photo save failed",
+                Toast.LENGTH_SHORT).show());
+        if (ok) Log.i(TAG, "Saved photo " + name);
+    }
 
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
@@ -149,7 +233,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         long now = System.nanoTime();
         double dt = lastFrame == 0 ? 1 / 60.0 : Math.min(.1, (now - lastFrame) * 1e-9);
         lastFrame = now;
-        if (!paused) engine.advance(now);
+        if (!paused && !photoMode) engine.advance(now);
         VehicleState p = engine.player();
         camera.update(p, dt);
 
@@ -172,6 +256,10 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         }
         drawCar(p);
         drawTraffic();
+        if (captureRequested) {
+            captureRequested = false;
+            capturePhoto();
+        }
 
         hud.update(p.kmh(), p.gear, p.rpm, p.maxRPM(), p.d / Route.LENGTH,
                 engine.config.mph, hudText(p));

@@ -14,7 +14,10 @@ public final class Camera {
         {-.68, 1.137, .039, 64},
         {-2.34, .76, .038, 65},
         {.18, 1.105, .054, 64},
+        {7.5, 2.4, .12, 55}, // photo orbit (mode 5, computed procedurally below)
     };
+
+    public static final int PHOTO_ORBIT = 5;
 
     private final float[] view = Mat4.identity();
     private final float[] projection = Mat4.identity();
@@ -26,6 +29,7 @@ public final class Camera {
     private float aspect = 16f / 9f;
     private boolean initialized;
     private int mode = 0;
+    private double orbitAngle;
 
     public Camera() { setAspect(aspect); }
 
@@ -51,6 +55,24 @@ public final class Camera {
         double height = v[1];
         Route.roadPoint(s.d, s.l, 0, scratch);
         float px = (float) scratch[0], py = (float) scratch[1], pz = (float) scratch[2];
+        if (mode == PHOTO_ORBIT) {
+            orbitAngle += dt * .3;
+            double r = 7.5 + Math.sin(orbitAngle * .37) * 1.5;
+            double fx2 = Math.sin(a), fz2 = -Math.cos(a);
+            double rx2 = Math.cos(a), rz2 = Math.sin(a);
+            double ox = fx2 * Math.cos(orbitAngle) + rx2 * Math.sin(orbitAngle);
+            double oz = fz2 * Math.cos(orbitAngle) + rz2 * Math.sin(orbitAngle);
+            eye[0] = (float) (px + ox * r);
+            eye[1] = (float) (py + 2.2 + Math.sin(orbitAngle * .7) * .8);
+            eye[2] = (float) (pz + oz * r);
+            target[0] = px;
+            target[1] = py + 1f;
+            target[2] = pz;
+            initialized = true;
+            Mat4.lookAt(view, eye, target, up);
+            Mat4.multiply(viewProjection, projection, view);
+            return;
+        }
         float fx = (float) Math.sin(a), fz = (float) -Math.cos(a);
         float ex = px - fx * (float) back;
         float ey = py + (float) height;

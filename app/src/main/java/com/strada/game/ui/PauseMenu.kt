@@ -14,6 +14,8 @@ class PauseMenu(
     private val onResume: () -> Unit,
     private val onRestart: () -> Unit,
     private val onQuit: () -> Unit,
+    private val onCamera: () -> Unit = {},
+    private val onPhoto: () -> Unit = {},
 ) : LinearLayout(context) {
     init {
         orientation = VERTICAL
@@ -29,6 +31,8 @@ class PauseMenu(
         })
         addView(button("Resume") { hide(); onResume() })
         addView(button("Restart") { hide(); onRestart() })
+        addView(button("Camera") { hide(); onCamera(); onResume() })
+        addView(button("Photo mode") { hide(); onPhoto() })
         addView(button("Quit") { onQuit() })
     }
 

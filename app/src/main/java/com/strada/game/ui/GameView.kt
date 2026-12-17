@@ -26,6 +26,8 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
     val glView = GLSurfaceView(context)
     val renderer = GlesRenderer(context, engine, hud)
     val pauseMenu: PauseMenu
+    private lateinit var photoTapView: android.view.View
+    private var photoMode = false
     private val sensor = SensorController(context, input)
 
     init {
@@ -57,9 +59,36 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
         addView(glView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(hud, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(touch, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        pauseMenu = PauseMenu(context, ::resume, ::restart, ::quit)
+        pauseMenu = PauseMenu(context, ::resume, ::restart, ::quit,
+            onCamera = ::cycleCamera, onPhoto = ::enterPhoto)
         addView(pauseMenu, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        // Transparent tap catcher used only in photo mode (tap = shoot).
+        photoTapView = android.view.View(context).apply {
+            visibility = android.view.View.GONE
+            setOnClickListener { renderer.requestCapture() }
+        }
+        addView(photoTapView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
+
+    fun enterPhoto() {
+        if (photoMode) return
+        photoMode = true
+        renderer.setPhotoMode(true)
+        hud.visibility = android.view.View.GONE
+        touch.visibility = android.view.View.GONE
+        photoTapView.visibility = android.view.View.VISIBLE
+    }
+
+    fun exitPhoto() {
+        if (!photoMode) return
+        photoMode = false
+        renderer.setPhotoMode(false)
+        hud.visibility = android.view.View.VISIBLE
+        touch.visibility = android.view.View.VISIBLE
+        photoTapView.visibility = android.view.View.GONE
+    }
+
+    fun inPhotoMode(): Boolean = photoMode
 
     private var paused = false
 
@@ -77,6 +106,10 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
     }
 
     fun togglePause(): Boolean {
+        if (photoMode) {
+            exitPhoto()
+            return true
+        }
         if (paused) { resume(); pauseMenu.hide() } else { pause(); pauseMenu.show() }
         return paused
     }

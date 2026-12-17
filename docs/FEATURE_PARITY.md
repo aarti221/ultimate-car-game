@@ -78,10 +78,10 @@ Reference: `strada-source/Strada-main/`.
 
 | # | Feature | Original | Native | Status |
 | --- | --- | --- | --- | --- |
-| C1 | Chase / wide / hood / bumper / driver views | `renderer.js` | `Camera.java` | NOT STARTED |
+| C1 | Chase / wide / hood / bumper / driver views | `renderer.js` | `Camera.java` | IN PROGRESS | All five views implemented; cycle via Pause menu Camera button. Device verification pending |
 | C2 | Look left/right/back | `glance.js` | same | NOT STARTED |
 | C3 | Camera shake & speed effects | `chassis.js :: shake` | same | NOT STARTED |
-| C4 | Photo mode (7 cameras, orbit, zoom, aperture, focus, save PNG) | `photo-views.js`, `lens.js` | same | NOT STARTED |
+| C4 | Photo mode (7 cameras, orbit, zoom, aperture, focus, save PNG) | `photo-views.js`, `lens.js` | `Camera.java` orbit + `GlesRenderer` capture | IN PROGRESS | Simplified: orbit camera around the car with simulation frozen, tap to save a JPEG still to the gallery (DCIM/Strada). Seven lenses, aperture/focus and PNG export not ported |
 | C5 | Crash slow-motion camera | `incident.js` | same | NOT STARTED |
 
 ## Game modes & systems
