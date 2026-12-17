@@ -14,6 +14,7 @@ public final class WorldManager {
     public final BridgeSystem bridges = new BridgeSystem();
     public final TunnelSystem tunnels = new TunnelSystem();
     public final VillageSystem villages = new VillageSystem();
+    public final SignSystem signs = new SignSystem();
 
     public void init(android.content.res.AssetManager assets) {
         road.init();
@@ -25,6 +26,7 @@ public final class WorldManager {
         bridges.init(assets);
         tunnels.init(assets);
         villages.init(assets);
+        signs.init();
     }
 
     public void update(double playerD, double heading, double vel, double dt) {
@@ -61,6 +63,7 @@ public final class WorldManager {
         setWorldUniforms(color, viewProjection, eye);
         vegetation.draw();
         lamps.draw();
+        signs.draw();
     }
 
     /** Draws the viaducts and tunnel bores near the player. */
@@ -128,5 +131,6 @@ public final class WorldManager {
         bridges.dispose();
         tunnels.dispose();
         villages.dispose();
+        signs.dispose();
     }
 }

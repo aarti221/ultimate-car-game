@@ -44,6 +44,9 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
     private ShaderProgram colorProgram;
     private ShaderProgram carProgram;
     private ShaderProgram terrainProgram;
+    private ShaderProgram alphaProgram;
+    private Mesh blobMesh;
+    private final com.strada.game.world.SmokeSystem smoke = new com.strada.game.world.SmokeSystem();
     private TextureManager textures;
     private int groundTexture;
     private int rockTexture;
@@ -211,6 +214,15 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             groundTexture = 0;
             rockTexture = 0;
         }
+        try {
+            alphaProgram = new ShaderProgram(ALPHA_VERTEX, ALPHA_FRAGMENT);
+            blobMesh = buildBlobMesh();
+            smoke.init();
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Alpha/shadow/smoke unavailable", e);
+            alphaProgram = null;
+            blobMesh = null;
+        }
         engine.world.init(context.getAssets());
         engine.world.environment.setStyle(1);
         loadCar(engine.player().carId);
@@ -243,6 +255,13 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             } catch (RuntimeException ignored) { }
             car = null;
         }
+        try {
+            if (alphaProgram != null) alphaProgram.dispose();
+        } catch (RuntimeException ignored) { }
+        alphaProgram = null;
+        if (blobMesh != null) blobMesh.dispose();
+        blobMesh = null;
+        smoke.dispose();
         for (ModelLoader.CarModel traffic : trafficModels.values()) {
             try {
                 traffic.body.mesh.dispose();
@@ -286,9 +305,11 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             engine.world.drawVillages(camera.viewProjection(), camera.eye(), p.d);
             engine.world.drawRain(colorProgram, camera.viewProjection(), camera.eye());
         }
+        drawBlobs(p);
         drawCar(p);
         drawGhost(p);
         drawTraffic();
+        drawSmoke(p);
         if (captureRequested) {
             captureRequested = false;
             capturePhoto();
@@ -379,9 +400,11 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         Route.roadPoint(p.d, p.l, 0, scratch);
         float h = (float) (Route.heading(p.d) + p.yaw);
         int paintIndex = Math.max(0, Math.min(PAINT.length - 1, p.carId));
+        // Body damage dulls the paint (visual-only; handling damage is physics).
+        float paintScale = (float) Math.max(.45, 1 - .5 * p.damage);
         drawVehicleMesh(car, (float) scratch[0], (float) scratch[1], (float) scratch[2],
                 h, (float) p.pitch, (float) p.roll, (float) p.steer,
-                (float) p.frontWheel, (float) p.rearWheel, paintIndex);
+                (float) p.frontWheel, (float) p.rearWheel, paintIndex, paintScale);
     }
 
     private final java.util.Map<Integer, ModelLoader.CarModel> trafficModels = new java.util.HashMap<>();
@@ -407,7 +430,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         if (pose == null) return;
         Route.roadPoint(pose[0], pose[1], 0, scratch);
         drawVehicleMesh(car, (float) scratch[0], (float) scratch[1], (float) scratch[2],
-                (float) pose[2], 0f, 0f, 0f, 0f, 0f, PAINT.length - 1);
+                (float) pose[2], 0f, 0f, 0f, 0f, 0f, PAINT.length - 1, 1f);
     }
 
     private void drawTraffic() {
@@ -420,7 +443,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             float h = (float) Route.heading(c.d) + (c.oncoming ? (float) Math.PI : 0f);
             int paintIndex = Math.max(0, Math.min(PAINT.length - 1, c.model));
             drawVehicleMesh(model, (float) scratch[0], (float) scratch[1], (float) scratch[2],
-                    h, 0f, 0f, 0f, (float) c.spin, (float) c.spin, paintIndex);
+                    h, 0f, 0f, 0f, (float) c.spin, (float) c.spin, paintIndex, 1f);
         }
     }
 
@@ -428,7 +451,8 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
     private void drawVehicleMesh(ModelLoader.CarModel model,
                                  float x, float y, float z, float heading,
                                  float pitch, float roll, float steer,
-                                 float spinFront, float spinRear, int paintIndex) {
+                                 float spinFront, float spinRear, int paintIndex,
+                                 float paintScale) {
         float[] matrix = Mat4.identity();
         Mat4.translate(matrix, x, y, z);
         Mat4.rotateY(matrix, -heading);
@@ -449,7 +473,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         carProgram.setFloat("uFogEnd", engine.world.environment.light.fogEnd);
         carProgram.setVec3("uEye", camera.eye()[0], camera.eye()[1], camera.eye()[2]);
         float[] paint = PAINT[Math.max(0, Math.min(PAINT.length - 1, paintIndex))];
-        carProgram.setVec3("uPaint", paint[0], paint[1], paint[2]);
+        carProgram.setVec3("uPaint", paint[0] * paintScale, paint[1] * paintScale, paint[2] * paintScale);
 
         carProgram.setMatrix4("uModel", matrix);
         model.body.mesh.draw();
@@ -471,6 +495,87 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
                 model.wheel.mesh.draw();
             }
         }
+    }
+
+    /** Unit-disc fan (radius 1 in XZ) scaled per car for blob shadows. */
+    private static Mesh buildBlobMesh() {
+        int sides = 16;
+        float[] verts = new float[(sides + 2) * 3];
+        int[] indices = new int[sides * 3];
+        verts[0] = 0; verts[1] = 0; verts[2] = 0;
+        for (int i = 0; i <= sides; i++) {
+            double a = (double) i / sides * Math.PI * 2;
+            int v = (i + 1) * 3;
+            verts[v] = (float) Math.cos(a);
+            verts[v + 1] = 0;
+            verts[v + 2] = (float) Math.sin(a);
+        }
+        for (int i = 0; i < sides; i++) {
+            indices[i * 3] = 0;
+            indices[i * 3 + 1] = i + 1;
+            indices[i * 3 + 2] = i + 2;
+        }
+        return new Mesh(verts, indices, new int[]{0}, new int[]{3});
+    }
+
+    private void drawBlob(ModelLoader.CarModel model, double d, double l, float heading) {
+        if (alphaProgram == null || blobMesh == null || model == null) return;
+        Route.roadPoint(d, l, .03, scratch);
+        float centerZ = (model.front + model.rear) / 2f;
+        float halfW = model.offset + .3f;
+        float halfL = (model.rear - model.front) / 2f + .35f;
+        float[] matrix = Mat4.identity();
+        Mat4.translate(matrix, (float) scratch[0], (float) scratch[1], (float) scratch[2]);
+        Mat4.rotateY(matrix, -heading);
+        Mat4.translate(matrix, 0, 0, centerZ);
+        Mat4.scale(matrix, halfW, 1, halfL);
+        float[] mvp = Mat4.identity();
+        Mat4.multiply(mvp, camera.viewProjection(), matrix);
+        alphaProgram.use();
+        alphaProgram.setMatrix4("uMVP", mvp);
+        alphaProgram.setVec4("uTint", 0, 0, 0, .38f);
+        blobMesh.draw();
+    }
+
+    private void drawBlobs(VehicleState p) {
+        if (alphaProgram == null || blobMesh == null) return;
+        GLES30.glDepthMask(false);
+        GLES30.glEnable(GLES30.GL_BLEND);
+        GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA);
+        if (car != null && camera.mode() < 4) {
+            drawBlob(car, p.d, p.l, (float) (Route.heading(p.d) + p.yaw));
+        }
+        for (com.strada.game.vehicle.TrafficSystem.Car c : engine.traffic.cars()) {
+            if (Math.abs(c.d - p.d) > 800 || c.d < 0) continue;
+            drawBlob(trafficModel(c.model), c.d, c.l,
+                    (float) Route.heading(c.d) + (c.oncoming ? (float) Math.PI : 0f));
+        }
+        GLES30.glDisable(GLES30.GL_BLEND);
+        GLES30.glDepthMask(true);
+    }
+
+    private void drawSmoke(VehicleState p) {
+        if (alphaProgram == null || car == null) return;
+        double severity = Math.max(p.damage, p.engineDamage);
+        boolean dark = p.engineDamage > .15;
+        Route.roadPoint(p.d, p.l, 0, scratch);
+        double heading = Route.heading(p.d) + p.yaw;
+        double fx = Math.sin(heading), fz = -Math.cos(heading);
+        double hoodX = scratch[0] + fx * (-car.front) * .8;
+        double hoodZ = scratch[2] + fz * (-car.front) * .8;
+        double hoodY = scratch[1] + .95;
+        float rx = (float) Math.cos(heading), rz = (float) Math.sin(heading);
+        smoke.update(hoodX, hoodY, hoodZ, heading, p.vel,
+                Math.min(1, severity), dark, rx, 0, rz, 0, 1, 0, 1 / 60.0);
+        alphaProgram.use();
+        alphaProgram.setMatrix4("uMVP", camera.viewProjection());
+        alphaProgram.setVec4("uTint", 1, 1, 1, 1);
+        GLES30.glDepthMask(false);
+        GLES30.glEnable(GLES30.GL_BLEND);
+        GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA);
+        smoke.draw();
+        GLES30.glDisable(GLES30.GL_BLEND);
+        GLES30.glDepthMask(true);
     }
 
     @Override
@@ -571,6 +676,31 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
               vec3 color=albedo*(uAmbient+uSunColor*ndl);
               float fog=clamp((distance(vWorld,uEye)-uFogStart)/(uFogEnd-uFogStart),0.0,1.0);
               outColor=vec4(mix(color,uFogColor,fog),1.0);
+            }
+            """;
+
+    // Shared transparent pass: blob shadows (tinted black, vertex colour
+    // defaults to (0,0,0,1)) and damage smoke (per-particle grey/alpha).
+    private static final String ALPHA_VERTEX = """
+            #version 300 es
+            layout(location=0) in vec3 aPos;
+            layout(location=1) in vec4 aColor;
+            uniform mat4 uMVP;
+            out vec4 vColor;
+            void main(){
+              vColor=aColor;
+              gl_Position=uMVP*vec4(aPos,1.0);
+            }
+            """;
+
+    private static final String ALPHA_FRAGMENT = """
+            #version 300 es
+            precision highp float;
+            in vec4 vColor;
+            uniform vec4 uTint;
+            out vec4 outColor;
+            void main(){
+              outColor=vColor*uTint;
             }
             """;
 
