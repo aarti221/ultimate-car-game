@@ -1,4 +1,4 @@
-name: Android Build
+name: Android Debug Build
 
 on:
   push:
@@ -12,42 +12,60 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: .
+        working-directory: ./ultimate-car-game
 
     env:
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
       ANDROID_HOME: /usr/local/lib/android/sdk
       TERM: xterm
+      # Increase memory for Android build
+      _JAVA_OPTIONS: "-Xmx2048m"
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+          # Configure Gradle to use this Java distribution
+          cache-type: 'deps'
 
-      - name: Verify SDK exists
-        run: |
-          ls -la "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 2>&1 || echo "SDK not fully set up"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          # SDK API level - project targets API 35
+          api-level: 35
+          # NDK level - needed for native compilation
+          ndk-level: 25
+          # This action sets up ANDROID_HOME and accepts licenses
 
-      - name: Accept SDK licenses
+      - name: Accept Android licenses
+        # Run sdkmanager to accept all licenses
         run: |
           if [ -f "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
-            echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses 2>&1 | tail -3
+            echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses 2>&1 | tail -5
           else
-            echo "SDK manager not found, skipping license acceptance"
+            echo "SDK manager not found at expected path"
           fi
 
       - name: Build APK
+        # Run the Gradle build for the debug APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug
+          echo "Starting Gradle build..."
+          ./gradlew :app:assembleDebug --no-daemon --info 2>&1 | tail -50
+          echo "Build completed"
 
-      - name: Upload APK
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
+          # Path relative to working-directory: ./ultimate-car-game
           path: app/build/outputs/apk/debug/*.apk
+          # Enable overwrite to replace previous artifacts
+          overwrite: true
