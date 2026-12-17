@@ -8,19 +8,27 @@ public final class GameConfig {
     public final int quality;
     /** Experimental: prefer the Vulkan backend when the device supports it. */
     public final boolean preferVulkan;
+    /** Selected car in the player's lineup (0..2). */
+    public final int carId;
 
     public GameConfig(boolean mph, boolean leftPedals, boolean sensorSteering, int quality) {
-        this(mph, leftPedals, sensorSteering, quality, false);
+        this(mph, leftPedals, sensorSteering, quality, false, 0);
     }
 
     public GameConfig(boolean mph, boolean leftPedals, boolean sensorSteering, int quality,
                       boolean preferVulkan) {
+        this(mph, leftPedals, sensorSteering, quality, preferVulkan, 0);
+    }
+
+    public GameConfig(boolean mph, boolean leftPedals, boolean sensorSteering, int quality,
+                      boolean preferVulkan, int carId) {
         this.mph = mph;
         this.leftPedals = leftPedals;
         this.sensorSteering = sensorSteering;
         this.quality = quality;
         this.preferVulkan = preferVulkan;
+        this.carId = Math.max(0, Math.min(2, carId));
     }
 
-    public static GameConfig defaults() { return new GameConfig(false, false, false, 1, false); }
+    public static GameConfig defaults() { return new GameConfig(false, false, false, 1, false, 0); }
 }

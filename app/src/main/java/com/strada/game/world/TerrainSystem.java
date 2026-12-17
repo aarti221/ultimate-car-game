@@ -25,7 +25,8 @@ public final class TerrainSystem {
 
     public void init() {
         if (mesh != null) mesh.dispose();
-        vertices = new float[(ALONG + 1) * COLS * 9];
+        // Vertex layout: pos3, normal3, color3, uv2 (11 floats).
+        vertices = new float[(ALONG + 1) * COLS * 11];
         int[] indices = new int[ALONG * (COLS - 1) * 6];
         int k = 0;
         for (int row = 0; row < ALONG; row++) {
@@ -35,7 +36,7 @@ public final class TerrainSystem {
                 indices[k++] = a; indices[k++] = c; indices[k++] = d;
             }
         }
-        mesh = new Mesh(vertices, indices, new int[]{0, 1, 2}, new int[]{3, 3, 3});
+        mesh = new Mesh(vertices, indices, new int[]{0, 1, 2, 3}, new int[]{3, 3, 3, 2});
         ensureWindow(0, true);
     }
 
@@ -104,6 +105,9 @@ public final class TerrainSystem {
                 vertices[v++] = r * shade;
                 vertices[v++] = g * shade;
                 vertices[v++] = b * shade;
+                // World-space UVs for the repeating ground/rock textures.
+                vertices[v++] = (float) (d * .045);
+                vertices[v++] = (float) (l * .045);
             }
         }
         mesh.updateVertices(vertices);

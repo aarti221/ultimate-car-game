@@ -15,6 +15,7 @@ class MainActivity : Activity() {
         setContentView(
             MainMenu(
                 this,
+                settings,
                 onDrive = { startActivity(Intent(this, GameActivity::class.java)) },
                 onSettings = { SettingsScreen.show(this, settings) },
                 onAbout = {

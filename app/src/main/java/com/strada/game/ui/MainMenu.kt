@@ -8,10 +8,13 @@ import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.strada.game.save.SettingsManager
+import com.strada.game.vehicle.VehicleData
 
-/** Native main menu: title, drive, settings and about. */
+/** Native main menu: title, car picker, drive, settings and about. */
 class MainMenu(
     context: Context,
+    private val settings: SettingsManager,
     onDrive: () -> Unit,
     onSettings: () -> Unit,
     onAbout: () -> Unit,
@@ -37,9 +40,22 @@ class MainMenu(
             gravity = Gravity.CENTER
             setPadding(0, 10, 0, 46)
         })
+        addView(carButton(context))
         addView(menuButton(context, "Drive", onDrive))
         addView(menuButton(context, "Settings", onSettings))
         addView(menuButton(context, "About", onAbout))
+    }
+
+    private fun carLabel(id: Int): String = "Car: ${VehicleData.LINEUP[id].name}"
+
+    private fun carButton(context: Context): Button {
+        val button = menuButton(context, carLabel(settings.selectedCar())) { }
+        button.setOnClickListener {
+            val next = (settings.selectedCar() + 1) % VehicleData.LINEUP.size
+            settings.setSelectedCar(next)
+            button.text = carLabel(next)
+        }
+        return button
     }
 
     private fun menuButton(context: Context, label: String, action: () -> Unit): Button =

@@ -1,6 +1,5 @@
 package com.strada.game.world;
 
-import com.strada.game.graphics.Mesh;
 import com.strada.game.graphics.ShaderProgram;
 
 /** Owns the streamed world systems and their update/draw order. */
@@ -22,19 +21,50 @@ public final class WorldManager {
         weather.climate(weather.mode, playerD);
     }
 
-    public void draw(ShaderProgram color, float[] viewProjection, float[] eye) {
+    private void setWorldUniforms(ShaderProgram program, float[] viewProjection, float[] eye) {
+        program.setFloat("uUnlit", 0f);
+        program.setMatrix4("uMVP", viewProjection);
+        program.setVec3("uLightDir", environment.light.sunDir[0], environment.light.sunDir[1], environment.light.sunDir[2]);
+        program.setVec3("uSunColor", environment.light.sunColor[0], environment.light.sunColor[1], environment.light.sunColor[2]);
+        program.setVec3("uAmbient", environment.light.ambient[0], environment.light.ambient[1], environment.light.ambient[2]);
+        program.setVec3("uFogColor", environment.light.fogColor[0], environment.light.fogColor[1], environment.light.fogColor[2]);
+        program.setFloat("uFogStart", environment.light.fogStart);
+        program.setFloat("uFogEnd", environment.light.fogEnd);
+        program.setVec3("uEye", eye[0], eye[1], eye[2]);
+    }
+
+    /** Draws the road ribbon with the untextured world (vertex colour) program. */
+    public void drawRoad(ShaderProgram color, float[] viewProjection, float[] eye) {
         color.use();
-        color.setFloat("uUnlit", 0f);
-        color.setMatrix4("uMVP", viewProjection);
-        color.setVec3("uLightDir", environment.light.sunDir[0], environment.light.sunDir[1], environment.light.sunDir[2]);
-        color.setVec3("uSunColor", environment.light.sunColor[0], environment.light.sunColor[1], environment.light.sunColor[2]);
-        color.setVec3("uAmbient", environment.light.ambient[0], environment.light.ambient[1], environment.light.ambient[2]);
-        color.setVec3("uFogColor", environment.light.fogColor[0], environment.light.fogColor[1], environment.light.fogColor[2]);
-        color.setFloat("uFogStart", environment.light.fogStart);
-        color.setFloat("uFogEnd", environment.light.fogEnd);
-        color.setVec3("uEye", eye[0], eye[1], eye[2]);
+        setWorldUniforms(color, viewProjection, eye);
         road.draw();
+    }
+
+    /**
+     * Draws the terrain skirt. When {@code textured} is true, {@code program}
+     * must be the terrain program and the two texture units are bound first;
+     * otherwise the terrain falls back to the vertex-colour program.
+     */
+    public void drawTerrain(ShaderProgram program, float[] viewProjection, float[] eye,
+                            int groundTexture, int rockTexture, boolean textured) {
+        program.use();
+        setWorldUniforms(program, viewProjection, eye);
+        if (textured) {
+            program.setInt("uGround", 0);
+            program.setInt("uRock", 1);
+            android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE0);
+            android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, groundTexture);
+            android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE1);
+            android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, rockTexture);
+            android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE0);
+        }
         terrain.draw();
+        if (textured) {
+            android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE1);
+            android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, 0);
+            android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE0);
+            android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, 0);
+        }
     }
 
     public void dispose() {

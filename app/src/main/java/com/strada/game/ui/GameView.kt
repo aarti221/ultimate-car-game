@@ -30,6 +30,16 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
 
     init {
         touch.leftPedals = config.leftPedals
+        if (config.carId != engine.player().carId) engine.selectCar(config.carId)
+        // Quality now drives the GL surface resolution (Low/Medium/High).
+        val scale = when (config.quality) { 0 -> 0.55f; 2 -> 1.0f; else -> 0.8f }
+        if (scale < 1.0f) {
+            val m = context.resources.displayMetrics
+            glView.holder.setFixedSize(
+                (m.widthPixels * scale).toInt().coerceAtLeast(320),
+                (m.heightPixels * scale).toInt().coerceAtLeast(180)
+            )
+        }
         // Vulkan frame rendering is not wired yet (see VulkanRenderer docs):
         // surface creation always uses GLES 3.0, and a Vulkan preference only
         // records intent + probe result. Never let probing break startup.

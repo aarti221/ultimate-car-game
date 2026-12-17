@@ -14,6 +14,7 @@ public final class SettingsManager {
     private static final String KEY_QUALITY = "quality";
     private static final String KEY_SKY = "sky";
     private static final String KEY_VULKAN = "preferVulkan";
+    private static final String KEY_CAR = "selectedCar";
 
     private final SharedPreferences prefs;
 
@@ -39,7 +40,12 @@ public final class SettingsManager {
     public boolean preferVulkan() { return prefs.getBoolean(KEY_VULKAN, false); }
     public void setPreferVulkan(boolean v) { prefs.edit().putBoolean(KEY_VULKAN, v).apply(); }
 
+    public int selectedCar() { return Math.max(0, Math.min(2, prefs.getInt(KEY_CAR, 0))); }
+    public void setSelectedCar(int v) {
+        prefs.edit().putInt(KEY_CAR, Math.max(0, Math.min(2, v))).apply();
+    }
+
     public GameConfig snapshot() {
-        return new GameConfig(mph(), leftPedals(), sensorSteering(), quality(), preferVulkan());
+        return new GameConfig(mph(), leftPedals(), sensorSteering(), quality(), preferVulkan(), selectedCar());
     }
 }

@@ -40,9 +40,9 @@ Reference: `strada-source/Strada-main/`.
 
 | # | Feature | Original | Native | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| V1 | Corsa 6S (car 0) | `motor.js` lineup, `0.car` | `VehicleManager` | NOT STARTED | Mesh format understood |
-| V2 | Falco R (car 1) | `1.car` | same | NOT STARTED | |
-| V3 | Strale 82 (car 2) | `2.car` | same | NOT STARTED | |
+| V1 | Corsa 6S (car 0) | `motor.js` lineup, `0.car` | `VehicleManager` | IN PROGRESS | Full model loads via STR1 loader and is selectable from the main-menu car picker (persisted); device verification pending after the Drive-crash fix |
+| V2 | Falco R (car 1) | `1.car` | same | IN PROGRESS | Full model loads via STR1 loader and is selectable from the main-menu car picker (persisted); device verification pending after the Drive-crash fix | |
+| V3 | Strale 82 (car 2) | `2.car` | same | IN PROGRESS | Full model loads via STR1 loader and is selectable from the main-menu car picker (persisted); device verification pending after the Drive-crash fix | |
 | V4 | Distinct per-car physics | `chassis.js :: setup` | `VehiclePhysics` | TESTED | Setup table ported; per-car golden vectors pass |
 | V5 | Wheel/suspension animation | `motor.js :: pose` | `Vehicle.java` | NOT STARTED | |
 | V6 | Paint, livery, rims, calipers | `livery.js`, `rim.js`, `calipers.js` | same | NOT STARTED | |
@@ -136,7 +136,7 @@ Reference: `strada-source/Strada-main/`.
 | R1 | Renderer backend | Three.js WebGL2 | `GlesRenderer` | IN PROGRESS | GLES 3.0 backend written; built by CI; first device run crashed in TerrainSystem pre-init (fixed 2026-12-17, pending re-test on device) |
 | R2 | Vulkan backend | — | `VulkanRenderer` + NDK probe | EXPERIMENTAL | Device detection, optional manifest feature, native instance/device/graphics-queue probe (`libstrada_vulkan.so`) and a Settings toggle are implemented. Vulkan frame rendering (swapchain/pipelines/geometry) is NOT implemented; frames still render via GLES 3.0 on all devices |
 | R3 | Car paint/glass shader | `motor.js` shaders | `Material.java` | NOT STARTED |
-| R4 | Terrain/surface shader | `surface.js` | same | NOT STARTED |
+| R4 | Terrain/surface shader | `surface.js` | `GlesRenderer` terrain program | IN PROGRESS | Simplified textured terrain: original fields/schist textures slope-blended (rock on steep ground) multiplied by biome vertex tint. Full multi-layer surface.js splat not ported |
 | R5 | Shadows | `light.js` | `ShadowSystem` | NOT STARTED |
 | R6 | Road reflection | `reflection-band.js` | same | NOT STARTED |
 | R7 | Paint cube probe | `light.js` | same | NOT STARTED |
@@ -157,7 +157,7 @@ Reference: `strada-source/Strada-main/`.
 | N3 | LOD & distance streaming | same | NOT STARTED |
 | N4 | Instancing/batching | `GlesRenderer` | NOT STARTED |
 | N5 | Texture compression | `TextureManager` | NOT STARTED |
-| N6 | Dynamic resolution | `GameConfig` | NOT STARTED |
+| N6 | Dynamic resolution | `GameConfig` | IN PROGRESS | Quality setting now scales the GL surface (Low 0.55x / Medium 0.8x / High native); adaptive thermal scaling still not implemented |
 | N7 | Thermal-aware scaling | same | NOT STARTED |
 | N8 | Lifecycle (pause/resume/context loss) | `GameActivity` | IN PROGRESS |
 | N9 | Gyroscope steering (optional) | `SensorController` | NOT STARTED |

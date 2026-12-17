@@ -30,6 +30,10 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
 
     private ShaderProgram colorProgram;
     private ShaderProgram carProgram;
+    private ShaderProgram terrainProgram;
+    private TextureManager textures;
+    private int groundTexture;
+    private int rockTexture;
     private ModelLoader.CarModel car;
     private int carId = -1;
     private long lastFrame;
@@ -79,6 +83,17 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             Log.e(TAG, "Car shader failed; car will not be drawn", e);
             carProgram = null;
         }
+        try {
+            terrainProgram = new ShaderProgram(TERRAIN_VERTEX, TERRAIN_FRAGMENT);
+            textures = new TextureManager(context.getAssets());
+            groundTexture = textures.load("textures/fields.png");
+            rockTexture = textures.load("textures/schist.png");
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Terrain textures unavailable; falling back to vertex colours", e);
+            terrainProgram = null;
+            groundTexture = 0;
+            rockTexture = 0;
+        }
         engine.world.init();
         engine.world.environment.setStyle(1);
         loadCar(engine.player().carId);
@@ -94,6 +109,16 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         } catch (RuntimeException ignored) { }
         colorProgram = null;
         carProgram = null;
+        try {
+            if (terrainProgram != null) terrainProgram.dispose();
+        } catch (RuntimeException ignored) { }
+        terrainProgram = null;
+        try {
+            if (textures != null) textures.dispose();
+        } catch (RuntimeException ignored) { }
+        textures = null;
+        groundTexture = 0;
+        rockTexture = 0;
         if (car != null) {
             try {
                 car.body.mesh.dispose();
@@ -125,7 +150,13 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             GLES30.glDisable(GLES30.GL_DEPTH_TEST);
             engine.world.environment.drawSky(colorProgram, identity);
             GLES30.glEnable(GLES30.GL_DEPTH_TEST);
-            engine.world.draw(colorProgram, camera.viewProjection(), camera.eye());
+            engine.world.drawRoad(colorProgram, camera.viewProjection(), camera.eye());
+            if (terrainProgram != null && groundTexture != 0 && rockTexture != 0) {
+                engine.world.drawTerrain(terrainProgram, camera.viewProjection(), camera.eye(),
+                        groundTexture, rockTexture, true);
+            } else {
+                engine.world.drawTerrain(colorProgram, camera.viewProjection(), camera.eye(), 0, 0, false);
+            }
         }
         drawCar(p);
 
@@ -238,6 +269,54 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
               vec3 N=normalize(vNormal);
               float ndl=max(dot(N,uLightDir),0.0);
               vec3 color=vColor*(uAmbient+uSunColor*ndl);
+              float fog=clamp((distance(vWorld,uEye)-uFogStart)/(uFogEnd-uFogStart),0.0,1.0);
+              outColor=vec4(mix(color,uFogColor,fog),1.0);
+            }
+            """;
+
+    // Textured terrain: original fields/schist surface textures, slope-blended
+    // toward rock on steep ground. A simplified subset of surface.js (which
+    // splats many more layers); vertex colour still carries the biome tint.
+    private static final String TERRAIN_VERTEX = """
+            #version 300 es
+            layout(location=0) in vec3 aPos;
+            layout(location=1) in vec3 aNormal;
+            layout(location=2) in vec3 aColor;
+            layout(location=3) in vec2 aUv;
+            uniform mat4 uMVP;
+            out vec3 vNormal;
+            out vec3 vColor;
+            out vec3 vWorld;
+            out vec2 vUv;
+            void main(){
+              vWorld=aPos;
+              vNormal=aNormal;
+              vColor=aColor;
+              vUv=aUv;
+              gl_Position=uMVP*vec4(aPos,1.0);
+            }
+            """;
+
+    private static final String TERRAIN_FRAGMENT = """
+            #version 300 es
+            precision highp float;
+            in vec3 vNormal;
+            in vec3 vColor;
+            in vec3 vWorld;
+            in vec2 vUv;
+            uniform vec3 uLightDir,uSunColor,uAmbient,uFogColor,uEye;
+            uniform float uFogStart,uFogEnd;
+            uniform sampler2D uGround,uRock;
+            out vec4 outColor;
+            void main(){
+              vec3 N=normalize(vNormal);
+              vec3 ground=texture(uGround,vUv).rgb;
+              vec3 rock=texture(uRock,vUv*1.7+vec2(.37,.11)).rgb;
+              float rockMix=smoothstep(.58,.86,1.0-N.y);
+              vec3 tint=clamp(vColor*3.0,0.0,1.4);
+              vec3 albedo=mix(ground,rock,rockMix)*tint;
+              float ndl=max(dot(N,uLightDir),0.0);
+              vec3 color=albedo*(uAmbient+uSunColor*ndl);
               float fog=clamp((distance(vWorld,uEye)-uFogStart)/(uFogEnd-uFogStart),0.0,1.0);
               outColor=vec4(mix(color,uFogColor,fog),1.0);
             }
