@@ -312,6 +312,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
     public void onSurfaceChanged(GL10 gl, int width, int height) {
         this.width = width;
         this.height = height;
+        engine.world.viewportHeight = height;
         GLES30.glViewport(0, 0, width, height);
         camera.setAspect((float) width / Math.max(1, height));
         createPostTargets(width, height);
@@ -524,6 +525,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         if (!paused && !photoMode) engine.advance(now);
         VehicleState p = engine.player();
         camera.update(p, dt);
+        engine.world.proj11 = camera.projection()[5];
         renderShadows(p);
         if (shadowReady) {
             GLES30.glActiveTexture(GLES30.GL_TEXTURE2);
@@ -552,6 +554,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             engine.world.drawVillages(camera.viewProjection(), camera.eye(), p.d);
             engine.world.drawBasin(colorProgram, camera.viewProjection(), camera.eye(), p.d);
             engine.world.drawStones(colorProgram, camera.viewProjection(), camera.eye(), p.d);
+            engine.world.drawLandmarks(camera.viewProjection(), camera.eye(), p.d);
             if (terrainProgram != null) {
                 boolean textured = groundTexture != 0 && rockTexture != 0;
                 engine.world.drawCrinale(terrainProgram, textured, groundTexture, rockTexture,
@@ -564,6 +567,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         drawGhost(p);
         drawTraffic();
         drawSmoke(p);
+        engine.world.drawWaterFX(camera.viewProjection(), camera.eye(), p.d);
         if (shadowReady) {
             GLES30.glActiveTexture(GLES30.GL_TEXTURE2);
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0);

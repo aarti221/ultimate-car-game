@@ -19,9 +19,16 @@ public final class WorldManager {
     public final CrinaleSystem crinale = new CrinaleSystem();
     public final StonesSystem stones = new StonesSystem();
     public final SiteSystem sites = new SiteSystem();
+    public final CascataSystem cascata = new CascataSystem();
+    public final CableSystem cable = new CableSystem();
     /** Shadow camera matrix + availability, set by the renderer each frame. */
     public float[] lightVP;
     public boolean shadowEnabled;
+    /** Elapsed world seconds (waterfall flow, cable-car motion, lamps). */
+    public float clock;
+    /** Render-target height and projection[5], for the rope's wire width. */
+    public int viewportHeight = 720;
+    public float proj11 = 1f;
 
     public void init(android.content.res.AssetManager assets) {
         road.init();
@@ -38,9 +45,12 @@ public final class WorldManager {
         crinale.init(assets);
         stones.init(assets);
         sites.init(assets);
+        cascata.init(assets);
+        cable.init(assets);
     }
 
     public void update(double playerD, double heading, double vel, double dt) {
+        if (dt > 0) clock += dt;
         terrain.update(playerD);
         environment.update(playerD);
         weather.climate(weather.mode, playerD);
@@ -87,6 +97,41 @@ public final class WorldManager {
         setWorldUniforms(color, viewProjection, eye);
         stones.draw(focusD);
         sites.draw(focusD);
+    }
+
+    /** Opaque waterfall rock face + cable-car line and carriers. */
+    public void drawLandmarks(float[] viewProjection, float[] eye, double focusD) {
+        float dusk = dusk();
+        cascata.shadowVP = lightVP;
+        cascata.shadowEnabled = shadowEnabled;
+        cascata.draw(viewProjection, eye, environment.light, focusD,
+                clock, dusk, (float) weather.rain, (float) weather.wetness);
+        cable.shadowVP = lightVP;
+        cable.shadowEnabled = shadowEnabled;
+        cable.draw(viewProjection, eye, environment.light, focusD, clock, dusk);
+    }
+
+    /** Blended waterfall veils + the haul rope (own blend state). */
+    public void drawWaterFX(float[] viewProjection, float[] eye, double focusD) {
+        float dusk = dusk();
+        cascata.shadowVP = lightVP;
+        cascata.shadowEnabled = shadowEnabled;
+        cascata.drawVeils(viewProjection, eye, environment.light, focusD,
+                clock, dusk, (float) weather.rain, (float) weather.wetness);
+        cable.shadowVP = lightVP;
+        cable.shadowEnabled = shadowEnabled;
+        cable.drawRope(viewProjection, eye, environment.light, focusD,
+                1f / Math.max(1, viewportHeight), proj11);
+    }
+
+    /**
+     * Dusk factor for the cable-car lamps and warm interiors: the
+     * original has a dedicated dusk uniform; the port approximates it
+     * from the sun's elevation (1 at horizon, 0 above ~10 degrees).
+     */
+    private float dusk() {
+        float y = environment.light.sunDir[1];
+        return Math.max(0f, Math.min(1f, (0.10f - y) / 0.16f));
     }
 
     /** Draws the viaducts and tunnel bores near the player. */
@@ -168,6 +213,8 @@ public final class WorldManager {
         bridges.draw(focusD);
         tunnels.draw(focusD);
         villages.drawDepth(depth, lightVp, focusD);
+        cascata.drawDepth(depth, lightVp, focusD);
+        cable.drawDepth(depth, lightVp, focusD);
     }
 
     public void dispose() {
@@ -185,5 +232,7 @@ public final class WorldManager {
         crinale.dispose();
         stones.dispose();
         sites.dispose();
+        cascata.dispose();
+        cable.dispose();
     }
 }
