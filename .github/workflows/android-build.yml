@@ -29,13 +29,16 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Install Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Verify SDK exists
+        run: |
+          ls -la "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 2>&1 || echo "SDK not fully set up"
 
       - name: Accept SDK licenses
         run: |
           if [ -f "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
-            echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses 2>&1 | tail -5
+            echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses 2>&1 | tail -3
+          else
+            echo "SDK manager not found, skipping license acceptance"
           fi
 
       - name: Build APK
