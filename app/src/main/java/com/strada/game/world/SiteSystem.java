@@ -58,7 +58,7 @@ public final class SiteSystem {
             double[] finish = Route.roadPoint(24000, 0, 0);
             float heading = (float) Route.heading(24000);
             for (SiteData.StellaBatch b : stella.batches) {
-                Mesh m = bake(b, finish[0], finish[1], finish[2], -heading);
+                Mesh m = bake(b, (float) finish[0], (float) finish[1], (float) finish[2], -heading);
                 boolean far = "Far".equals(b.name);
                 add(far ? stellaFar : stellaNear, m, 23227, 24000);
             }
