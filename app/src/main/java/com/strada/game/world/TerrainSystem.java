@@ -11,8 +11,8 @@ public final class TerrainSystem {
     private static final int ALONG = 64;          // rows - 1
     private static final double STEP = 8;          // metres between rows
     private static final double[] LATERAL = {
-        -60, -48, -35, -25, -18, -13, -9.5, -7, -5.5, -4.25,
-        4.25, 5.5, 7, 9.5, 13, 18, 25, 35, 48, 60,
+        -160, -120, -85, -64, -60, -48, -35, -25, -18, -13, -9.5, -7, -5.5, -4.25,
+        4.25, 5.5, 7, 9.5, 13, 18, 25, 35, 48, 60, 80, 110, 170, 260, 400,
     };
     private static final int COLS = LATERAL.length;
 

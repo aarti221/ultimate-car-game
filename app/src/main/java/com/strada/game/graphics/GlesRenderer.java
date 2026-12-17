@@ -157,11 +157,27 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             } else {
                 engine.world.drawTerrain(colorProgram, camera.viewProjection(), camera.eye(), 0, 0, false);
             }
+            engine.world.drawRain(colorProgram, camera.viewProjection(), camera.eye());
         }
         drawCar(p);
 
         hud.update(p.kmh(), p.gear, p.rpm, p.maxRPM(), p.d / Route.LENGTH,
-                engine.config.mph);
+                engine.config.mph, warningFor(p));
+    }
+
+    /** HUD warning from the ride model: burst > faded brakes > tyre > damage. */
+    private static String warningFor(VehicleState p) {
+        VehicleState.Ride ride = p.ride;
+        if (ride == null) return null;
+        if (ride.burstMask != 0) return "TYRE BURST";
+        if (ride.frontFade > .35 || ride.rearFade > .35) return "BRAKES FADED";
+        if (ride.wheels != null) {
+            for (VehicleState.Wheel w : ride.wheels) {
+                if (w != null && w.pressure > 0 && w.pressure < .72) return "LOW TYRE PRESSURE";
+            }
+        }
+        if (p.damage > .35) return "VEHICLE DAMAGE";
+        return null;
     }
 
     private void loadCar(int id) {
@@ -259,7 +275,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             in vec3 vWorld;
             uniform vec3 uLightDir,uSunColor,uAmbient,uFogColor,uEye;
             uniform vec3 uSkyBottom,uSkyTop;
-            uniform float uUnlit,uFogStart,uFogEnd;
+            uniform float uUnlit,uFogStart,uFogEnd,uWetness;
             out vec4 outColor;
             void main(){
               if(uUnlit>.5){
@@ -269,6 +285,13 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
               vec3 N=normalize(vNormal);
               float ndl=max(dot(N,uLightDir),0.0);
               vec3 color=vColor*(uAmbient+uSunColor*ndl);
+              // Wet-surface sun streak (simplified reflection vs. the original
+              // planar road reflection): darker albedo plus a tight spec lobe.
+              color*=1.0-.35*uWetness;
+              vec3 V=normalize(uEye-vWorld);
+              vec3 R=reflect(-uLightDir,N);
+              float spec=pow(max(dot(R,V),0.0),mix(16.0,90.0,uWetness))*uWetness*.6;
+              color+=uSunColor*spec;
               float fog=clamp((distance(vWorld,uEye)-uFogStart)/(uFogEnd-uFogStart),0.0,1.0);
               outColor=vec4(mix(color,uFogColor,fog),1.0);
             }

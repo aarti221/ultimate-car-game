@@ -8,17 +8,27 @@ public final class WorldManager {
     public final TerrainSystem terrain = new TerrainSystem();
     public final Environment environment = new Environment();
     public final WeatherSystem weather = new WeatherSystem();
+    public final RainSystem rain = new RainSystem();
 
     public void init() {
         road.init();
         terrain.init();
         environment.init();
+        rain.init();
     }
 
-    public void update(double playerD) {
+    public void update(double playerD, double heading, double vel, double dt) {
         terrain.update(playerD);
         environment.update(playerD);
         weather.climate(weather.mode, playerD);
+        environment.light.apply(playerD / Route.LENGTH, weather.rain, weather.cover,
+                Route.tunnelShade(playerD));
+        rain.update(playerD, heading, vel, dt, weather.rain);
+    }
+
+    /** Backwards-compatible update without rain motion (dt = 0). */
+    public void update(double playerD) {
+        update(playerD, Route.heading(playerD), 0, 0);
     }
 
     private void setWorldUniforms(ShaderProgram program, float[] viewProjection, float[] eye) {
@@ -31,6 +41,16 @@ public final class WorldManager {
         program.setFloat("uFogStart", environment.light.fogStart);
         program.setFloat("uFogEnd", environment.light.fogEnd);
         program.setVec3("uEye", eye[0], eye[1], eye[2]);
+        // Only declared by the world fragment shader; ignored elsewhere.
+        program.setFloat("uWetness", (float) weather.wetness);
+    }
+
+    /** Draws rain streaks (already positioned) with the world program. */
+    public void drawRain(ShaderProgram color, float[] viewProjection, float[] eye) {
+        if (!rain.visible()) return;
+        color.use();
+        setWorldUniforms(color, viewProjection, eye);
+        rain.draw();
     }
 
     /** Draws the road ribbon with the untextured world (vertex colour) program. */
@@ -71,5 +91,6 @@ public final class WorldManager {
         road.dispose();
         terrain.dispose();
         environment.dispose();
+        rain.dispose();
     }
 }

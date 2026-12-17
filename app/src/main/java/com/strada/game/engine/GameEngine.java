@@ -48,7 +48,8 @@ public final class GameEngine {
         player.rain = world.weather.rain;
         player.cover = world.weather.cover;
         physics.step(player, controls, dt);
-        world.update(player.d);
+        world.update(player.d, com.strada.game.world.Route.heading(player.d) + player.yaw,
+                player.vel, dt);
         audio.drive(player);
     }
 
