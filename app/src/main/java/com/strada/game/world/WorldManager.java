@@ -11,14 +11,18 @@ public final class WorldManager {
     public final RainSystem rain = new RainSystem();
     public final VegetationSystem vegetation = new VegetationSystem();
     public final LampSystem lamps = new LampSystem();
+    public final BridgeSystem bridges = new BridgeSystem();
+    public final TunnelSystem tunnels = new TunnelSystem();
 
-    public void init() {
+    public void init(android.content.res.AssetManager assets) {
         road.init();
         terrain.init();
         environment.init();
         rain.init();
         vegetation.init();
         lamps.init();
+        bridges.init(assets);
+        tunnels.init(assets);
     }
 
     public void update(double playerD, double heading, double vel, double dt) {
@@ -55,6 +59,14 @@ public final class WorldManager {
         setWorldUniforms(color, viewProjection, eye);
         vegetation.draw();
         lamps.draw();
+    }
+
+    /** Draws the viaducts and tunnel bores near the player. */
+    public void drawStructures(ShaderProgram color, float[] viewProjection, float[] eye, double focusD) {
+        color.use();
+        setWorldUniforms(color, viewProjection, eye);
+        bridges.draw(focusD);
+        tunnels.draw(focusD);
     }
 
     /** Draws rain streaks (already positioned) with the world program. */
@@ -106,5 +118,7 @@ public final class WorldManager {
         rain.dispose();
         vegetation.dispose();
         lamps.dispose();
+        bridges.dispose();
+        tunnels.dispose();
     }
 }

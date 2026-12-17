@@ -16,8 +16,8 @@ Reference: `strada-source/Strada-main/`.
 | W2 | Six sectors + landmarks | `route.js :: sections` | same | IN PROGRESS | Data ported |
 | W3 | Terrain height field both sides | `terrainHeight()` | `TerrainSystem.java` | NOT STARTED | Formula is pure math; port planned |
 | W4 | Road mesh, verge, markings | `road.js`, `road-bands.js` | `RoadSystem.java` | NOT STARTED | |
-| W5 | Tunnels (10 spans) | `tunnels.js` | same | NOT STARTED | Data spans known |
-| W6 | Bridges/viaducts (11 spans) | `bridges.js` | same | NOT STARTED | |
+| W5 | Tunnels (10 spans) | `tunnels.js` (GAL1) | `TunnelSystem.java` + `Gal1Data.java` | IN PROGRESS | GAL1 survey parsed and placed on the route frame (validated: 40 blocks, 581,404 verts); simplified tint materials and LOD prefixes; per-tunnel enamel atlas/lamp tiers not ported. Device verification pending |
+| W6 | Bridges/viaducts (11 spans) | `bridges.js` (PNT5) | `BridgeSystem.java` + `Pnt5Data.java` | IN PROGRESS | PNT5 survey parsed and drawn world-baked (validated: 39 sections, 713,077 verts) with distance LOD; dressed masonry atlas/weathering shader not ported. Device verification pending |
 | W7 | Towns/villages | `villages.js` | same | NOT STARTED | |
 | W8 | Lake basin & island fortress | `basin.js`, `forte.js` | same | NOT STARTED | |
 | W9 | Waterfall & creeks | `cascata.js`, `creek.js` | same | NOT STARTED | |

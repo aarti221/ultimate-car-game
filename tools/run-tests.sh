@@ -28,9 +28,12 @@ javac -d "$OUT" \
   app/src/main/java/com/strada/game/input/InputManager.java \
   app/src/main/java/com/strada/game/graphics/Mat4.java \
   app/src/main/java/com/strada/game/graphics/CarMeshData.java \
+  app/src/main/java/com/strada/game/graphics/Pnt5Data.java \
+  app/src/main/java/com/strada/game/world/Gal1Data.java \
   app/src/test/java/com/strada/game/world/RouteGoldenTest.java \
   app/src/test/java/com/strada/game/physics/ChassisGoldenTest.java \
-  app/src/test/java/com/strada/game/graphics/CarModelTest.java
+  app/src/test/java/com/strada/game/graphics/CarModelTest.java \
+  app/src/test/java/com/strada/game/graphics/BridgeTunnelDataTest.java
 
 echo "== Route =="
 java -cp "$OUT" com.strada.game.world.RouteGoldenTest
@@ -40,3 +43,6 @@ java -cp "$OUT" com.strada.game.physics.ChassisGoldenTest
 
 echo "== Vehicle models =="
 java -cp "$OUT" com.strada.game.graphics.CarModelTest
+
+echo "== Bridge/tunnel data =="
+java -cp "$OUT" com.strada.game.graphics.BridgeTunnelDataTest

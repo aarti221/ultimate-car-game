@@ -95,7 +95,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             groundTexture = 0;
             rockTexture = 0;
         }
-        engine.world.init();
+        engine.world.init(context.getAssets());
         engine.world.environment.setStyle(1);
         loadCar(engine.player().carId);
     }
@@ -166,6 +166,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
                 engine.world.drawTerrain(colorProgram, camera.viewProjection(), camera.eye(), 0, 0, false);
             }
             engine.world.drawScenery(colorProgram, camera.viewProjection(), camera.eye());
+            engine.world.drawStructures(colorProgram, camera.viewProjection(), camera.eye(), p.d);
             engine.world.drawRain(colorProgram, camera.viewProjection(), camera.eye());
         }
         drawCar(p);

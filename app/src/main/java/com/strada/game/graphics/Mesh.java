@@ -40,8 +40,13 @@ public final class Mesh {
     }
 
     public void draw() {
+        drawRange(count);
+    }
+
+    /** Draws a prefix of the index buffer (LOD tiers share one vertex stream). */
+    public void drawRange(int indexCount) {
         GLES30.glBindVertexArray(vao);
-        GLES30.glDrawElements(GLES30.GL_TRIANGLES, count, GLES30.GL_UNSIGNED_INT, 0);
+        GLES30.glDrawElements(GLES30.GL_TRIANGLES, Math.min(indexCount, count), GLES30.GL_UNSIGNED_INT, 0);
         GLES30.glBindVertexArray(0);
     }
 
