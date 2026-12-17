@@ -15,8 +15,8 @@ jobs:
         working-directory: ./ultimate-car-game
 
     env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROID_HOME: /usr/local/lib/android/sdk
       TERM: xterm
 
     steps:
@@ -30,16 +30,10 @@ jobs:
           java-version: 17
 
       - name: Install Android SDK
-        if: runner.os == 'linux'
         uses: android-actions/setup-android@v3
         with:
           api-level: 35
           ndk-level: 25
-
-      - name: Accept licenses
-        uses: android-actions/accept-licenses@v3
-        with:
-          android-sdk: ${{ env.ANDROID_SDK_ROOT }}
 
       - name: Build APK
         run: |
