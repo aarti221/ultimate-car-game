@@ -29,6 +29,17 @@ public final class GameEngine {
     private final VehiclePhysics.Controls controls = new VehiclePhysics.Controls();
     private final VehicleController controller = new VehicleController();
 
+    // Time-trial state (sectors from Route.SECTIONS).
+    public final boolean trial;
+    public double trialTime;
+    public int trialSector;
+    public double sectorStartTime;
+    public double lastSplitSeconds = -1;
+    public String lastSplitName;
+    public double splitAge = 999;
+    public boolean trialFinished;
+    public double finishTime;
+
     public GameEngine(GameConfig config, InputManager input, AudioEngine audio) {
         this.config = config;
         this.input = input;
@@ -37,8 +48,24 @@ public final class GameEngine {
         this.world = new WorldManager();
         this.player = vehicles.createPlayer(0);
         this.player.assistTour = true;
+        this.trial = config.trial;
+        if (trial) {
+            this.player.mode = "trial";
+            resetTrial();
+        }
         this.physics.reset(player);
         this.world.update(player.d);
+    }
+
+    public void resetTrial() {
+        trialTime = 0;
+        trialSector = 0;
+        sectorStartTime = 0;
+        lastSplitSeconds = -1;
+        lastSplitName = null;
+        splitAge = 999;
+        trialFinished = false;
+        finishTime = 0;
     }
 
     public VehicleState player() { return player; }
@@ -51,9 +78,38 @@ public final class GameEngine {
         player.cover = world.weather.cover;
         physics.step(player, controls, dt);
         traffic.update(player, dt);
+        if (trial) stepTrial(dt);
         world.update(player.d, com.strada.game.world.Route.heading(player.d) + player.yaw,
                 player.vel, dt);
         audio.drive(player);
+    }
+
+    private void stepTrial(double dt) {
+        splitAge += dt;
+        if (trialFinished) return;
+        trialTime += dt;
+        com.strada.game.world.Route.Section[] sections = com.strada.game.world.Route.SECTIONS;
+        while (trialSector < sections.length - 1 && player.d >= sections[trialSector + 1].start) {
+            trialSector++;
+            lastSplitSeconds = trialTime - sectorStartTime;
+            lastSplitName = sections[trialSector].name;
+            sectorStartTime = trialTime;
+            splitAge = 0;
+        }
+        if (player.d >= com.strada.game.world.Route.LENGTH - 10) {
+            trialFinished = true;
+            finishTime = trialTime;
+        }
+    }
+
+    /** Short-lived HUD message for sector splits and the finish, or null. */
+    public String trialHudMessage() {
+        if (!trial) return null;
+        if (trialFinished) return "FINISH  " + com.strada.game.world.Route.timeStr(finishTime);
+        if (splitAge < 4 && lastSplitName != null && lastSplitSeconds >= 0) {
+            return lastSplitName + "  " + com.strada.game.world.Route.timeStr(lastSplitSeconds);
+        }
+        return null;
     }
 
     /** Advances the loop and runs due steps. Returns steps run. */
@@ -67,6 +123,7 @@ public final class GameEngine {
         player.mode = "drive";
         physics.reset(player);
         traffic.reset(player.d);
+        if (trial) resetTrial();
         world.update(player.d);
         audio.reset(player);
         loop.reset();

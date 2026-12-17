@@ -13,10 +13,15 @@ import com.strada.game.ui.GameView
 class GameActivity : Activity() {
     private lateinit var game: GameView
 
+    companion object {
+        const val EXTRA_TRIAL = "com.strada.game.TRIAL"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        game = GameView(this, SettingsManager(this).snapshot())
+        val trial = intent?.getBooleanExtra(EXTRA_TRIAL, false) ?: false
+        game = GameView(this, SettingsManager(this).snapshot().withTrial(trial))
         setContentView(game)
         hideSystemUi()
     }

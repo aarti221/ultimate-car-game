@@ -172,7 +172,45 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         drawTraffic();
 
         hud.update(p.kmh(), p.gear, p.rpm, p.maxRPM(), p.d / Route.LENGTH,
-                engine.config.mph, warningFor(p));
+                engine.config.mph, hudText(p));
+    }
+
+    private boolean trialBestHandled;
+    private boolean trialNewBest;
+
+    /** Trial split/finish message wins; otherwise ride warnings. */
+    private String hudText(VehicleState p) {
+        if (engine.trial) {
+            if (!engine.trialFinished) {
+                trialBestHandled = false;
+                trialNewBest = false;
+            } else if (!trialBestHandled) {
+                trialBestHandled = true;
+                try {
+                    com.strada.game.save.SettingsManager settings =
+                            new com.strada.game.save.SettingsManager(context);
+                    double best = settings.bestTrial();
+                    if (best <= 0 || engine.finishTime < best) {
+                        settings.setBestTrial(engine.finishTime);
+                        trialNewBest = true;
+                    }
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "Could not persist best trial time", e);
+                }
+            }
+            String trial = engine.trialHudMessage();
+            if (trial != null) {
+                if (engine.trialFinished) {
+                    if (trialNewBest) return trial + "  NEW BEST";
+                    try {
+                        double best = new com.strada.game.save.SettingsManager(context).bestTrial();
+                        if (best > 0) return trial + "  BEST " + Route.timeStr(best);
+                    } catch (RuntimeException ignored) { }
+                }
+                return trial;
+            }
+        }
+        return warningFor(p);
     }
 
     /** HUD warning from the ride model: burst > faded brakes > tyre > damage. */

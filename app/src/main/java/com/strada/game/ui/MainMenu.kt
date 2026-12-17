@@ -16,6 +16,7 @@ class MainMenu(
     context: Context,
     private val settings: SettingsManager,
     onDrive: () -> Unit,
+    onTrial: () -> Unit,
     onSettings: () -> Unit,
     onAbout: () -> Unit,
 ) {
@@ -42,6 +43,7 @@ class MainMenu(
         })
         addView(carButton(context))
         addView(menuButton(context, "Drive", onDrive))
+        addView(menuButton(context, "Time Trial", onTrial))
         addView(menuButton(context, "Settings", onSettings))
         addView(menuButton(context, "About", onAbout))
     }

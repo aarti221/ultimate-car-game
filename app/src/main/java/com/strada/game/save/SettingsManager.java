@@ -15,6 +15,7 @@ public final class SettingsManager {
     private static final String KEY_SKY = "sky";
     private static final String KEY_VULKAN = "preferVulkan";
     private static final String KEY_CAR = "selectedCar";
+    private static final String KEY_BEST_TRIAL = "bestTrialSeconds";
 
     private final SharedPreferences prefs;
 
@@ -43,6 +44,16 @@ public final class SettingsManager {
     public int selectedCar() { return Math.max(0, Math.min(2, prefs.getInt(KEY_CAR, 0))); }
     public void setSelectedCar(int v) {
         prefs.edit().putInt(KEY_CAR, Math.max(0, Math.min(2, v))).apply();
+    }
+
+    /** Best time-trial finish time in seconds, or -1 when none recorded. */
+    public double bestTrial() {
+        float v = prefs.getFloat(KEY_BEST_TRIAL, -1f);
+        return v >= 0 ? v : -1;
+    }
+
+    public void setBestTrial(double seconds) {
+        prefs.edit().putFloat(KEY_BEST_TRIAL, (float) seconds).apply();
     }
 
     public GameConfig snapshot() {

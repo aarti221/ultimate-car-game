@@ -16,7 +16,14 @@ class MainActivity : Activity() {
             MainMenu(
                 this,
                 settings,
-                onDrive = { startActivity(Intent(this, GameActivity::class.java)) },
+                onDrive = {
+                    startActivity(Intent(this, GameActivity::class.java)
+                        .putExtra(GameActivity.EXTRA_TRIAL, false))
+                },
+                onTrial = {
+                    startActivity(Intent(this, GameActivity::class.java)
+                        .putExtra(GameActivity.EXTRA_TRIAL, true))
+                },
                 onSettings = { SettingsScreen.show(this, settings) },
                 onAbout = {
                     AlertDialog.Builder(this)
