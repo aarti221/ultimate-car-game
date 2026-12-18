@@ -113,6 +113,9 @@ public final class WorldManager {
         cable.shadowVP = lightVP;
         cable.shadowEnabled = shadowEnabled;
         cable.draw(viewProjection, eye, environment.light, focusD, clock, dusk);
+        sites.shadowVP = lightVP;
+        sites.shadowEnabled = shadowEnabled;
+        sites.drawRotor(viewProjection, eye, environment.light, focusD, clock);
     }
 
     /** Instanced fern/bramble/willowherb understory around the player. */
