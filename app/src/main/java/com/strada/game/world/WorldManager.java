@@ -22,6 +22,7 @@ public final class WorldManager {
     public final CascataSystem cascata = new CascataSystem();
     public final CableSystem cable = new CableSystem();
     public final UnderstorySystem understory = new UnderstorySystem();
+    public final CreekSystem creek = new CreekSystem();
     /** Shadow camera matrix + availability, set by the renderer each frame. */
     public float[] lightVP;
     public boolean shadowEnabled;
@@ -49,6 +50,7 @@ public final class WorldManager {
         cascata.init(assets);
         cable.init(assets);
         understory.init(assets);
+        creek.init(assets);
     }
 
     public void update(double playerD, double heading, double vel, double dt) {
@@ -121,6 +123,13 @@ public final class WorldManager {
         understory.shadowEnabled = shadowEnabled;
         understory.draw(viewProjection, eye, playerPos, environment.light, focusD,
                 clock, (float) weather.wetness);
+    }
+
+    /** Bosco Verde creek ribbons (own program, opaque). */
+    public void drawCreek(float[] viewProjection, float[] eye, double focusD) {
+        creek.shadowVP = lightVP;
+        creek.shadowEnabled = shadowEnabled;
+        creek.draw(viewProjection, eye, environment.light, focusD, clock);
     }
 
     /** Blended waterfall veils + the haul rope (own blend state). */
@@ -247,5 +256,6 @@ public final class WorldManager {
         cascata.dispose();
         cable.dispose();
         understory.dispose();
+        creek.dispose();
     }
 }
