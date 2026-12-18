@@ -21,6 +21,7 @@ public final class WorldManager {
     public final SiteSystem sites = new SiteSystem();
     public final CascataSystem cascata = new CascataSystem();
     public final CableSystem cable = new CableSystem();
+    public final UnderstorySystem understory = new UnderstorySystem();
     /** Shadow camera matrix + availability, set by the renderer each frame. */
     public float[] lightVP;
     public boolean shadowEnabled;
@@ -47,6 +48,7 @@ public final class WorldManager {
         sites.init(assets);
         cascata.init(assets);
         cable.init(assets);
+        understory.init(assets);
     }
 
     public void update(double playerD, double heading, double vel, double dt) {
@@ -109,6 +111,16 @@ public final class WorldManager {
         cable.shadowVP = lightVP;
         cable.shadowEnabled = shadowEnabled;
         cable.draw(viewProjection, eye, environment.light, focusD, clock, dusk);
+    }
+
+    /** Instanced fern/bramble/willowherb understory around the player. */
+    public void drawUnderstory(float[] viewProjection, float[] eye, double focusD) {
+        double[] pp = Route.roadPoint(focusD, 0, 0);
+        float[] playerPos = {(float) pp[0], (float) pp[1], (float) pp[2]};
+        understory.shadowVP = lightVP;
+        understory.shadowEnabled = shadowEnabled;
+        understory.draw(viewProjection, eye, playerPos, environment.light, focusD,
+                clock, (float) weather.wetness);
     }
 
     /** Blended waterfall veils + the haul rope (own blend state). */
@@ -234,5 +246,6 @@ public final class WorldManager {
         sites.dispose();
         cascata.dispose();
         cable.dispose();
+        understory.dispose();
     }
 }

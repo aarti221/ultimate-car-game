@@ -43,7 +43,9 @@ javac -d "$OUT" \
   app/src/main/java/com/strada/game/world/SiteData.java \
   app/src/test/java/com/strada/game/world/SiteDataTest.java \
   app/src/main/java/com/strada/game/world/MotionData.java \
-  app/src/test/java/com/strada/game/world/MotionDataTest.java
+  app/src/test/java/com/strada/game/world/MotionDataTest.java \
+  app/src/main/java/com/strada/game/world/SottoboscoData.java \
+  app/src/test/java/com/strada/game/world/SottoboscoDataTest.java
 
 echo "== Route =="
 java -cp "$OUT" com.strada.game.world.RouteGoldenTest
@@ -71,3 +73,6 @@ java -cp "$OUT" com.strada.game.world.SiteDataTest
 
 echo "== Motion data =="
 java -cp "$OUT" com.strada.game.world.MotionDataTest
+
+echo "== Sottobosco data =="
+java -cp "$OUT" com.strada.game.world.SottoboscoDataTest

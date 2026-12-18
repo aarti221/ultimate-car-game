@@ -4,7 +4,8 @@ import android.opengl.GLES30;
 
 /** A VAO/VBO/EBO triangle mesh with interleaved vertex attributes. */
 public final class Mesh {
-    private int vao, vbo, ebo, count;
+    private int vao, vbo, ebo, ibo, count;
+    private int instanceCapacity;
 
     public Mesh(float[] vertices, int[] indices, int[] attributeLocs, int[] attributeSizes) {
         count = indices.length;
@@ -58,6 +59,49 @@ public final class Mesh {
         GLES30.glBindVertexArray(0);
     }
 
+    /**
+     * Attaches a dynamic per-instance mat4 stream (16 floats per instance)
+     * bound to consecutive attribute locations starting at
+     * {@code firstLocation}, one vec4 column each, divisor 1.
+     */
+    public void attachInstances(int maxInstances, int firstLocation) {
+        instanceCapacity = maxInstances;
+        int[] ids = new int[1];
+        GLES30.glGenBuffers(1, ids, 0);
+        ibo = ids[0];
+        GLES30.glBindVertexArray(vao);
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, ibo);
+        GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, maxInstances * 64,
+                null, GLES30.GL_DYNAMIC_DRAW);
+        for (int c = 0; c < 4; c++) {
+            int loc = firstLocation + c;
+            GLES30.glEnableVertexAttribArray(loc);
+            GLES30.glVertexAttribPointer(loc, 4, GLES30.GL_FLOAT, false, 64, c * 16);
+            GLES30.glVertexAttribDivisor(loc, 1);
+        }
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
+        GLES30.glBindVertexArray(0);
+    }
+
+    /** Uploads the first {@code count} instance matrices (16 floats each). */
+    public void uploadInstances(float[] matrices, int count) {
+        if (ibo == 0 || count <= 0) return;
+        int n = Math.min(count, instanceCapacity);
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, ibo);
+        GLES30.glBufferSubData(GLES30.GL_ARRAY_BUFFER, 0, n * 64,
+                java.nio.FloatBuffer.wrap(matrices, 0, n * 16));
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
+    }
+
+    /** Draws {@code instances} copies of the (possibly indexed-prefix) mesh. */
+    public void drawInstanced(int instances) {
+        if (instances <= 0) return;
+        GLES30.glBindVertexArray(vao);
+        GLES30.glDrawElementsInstanced(GLES30.GL_TRIANGLES, count,
+                GLES30.GL_UNSIGNED_INT, 0, Math.min(instances, instanceCapacity));
+        GLES30.glBindVertexArray(0);
+    }
+
     /** Replaces the vertex data of a mesh whose topology is unchanged. */
     public void updateVertices(float[] vertices) {
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vbo);
@@ -71,6 +115,8 @@ public final class Mesh {
     public void dispose() {
         if (vao != 0) GLES30.glDeleteVertexArrays(1, new int[]{vao}, 0);
         if (vbo != 0 || ebo != 0) GLES30.glDeleteBuffers(2, new int[]{vbo, ebo}, 0);
-        vao = vbo = ebo = 0;
+        if (ibo != 0) GLES30.glDeleteBuffers(1, new int[]{ibo}, 0);
+        vao = vbo = ebo = ibo = 0;
+        instanceCapacity = 0;
     }
 }
