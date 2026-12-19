@@ -530,6 +530,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         lastFrame = now;
         if (!paused && !photoMode) engine.advance(now);
         VehicleState p = engine.player();
+        camera.setGlanceInput(engine.input.look(), engine.input.back());
         camera.update(p, dt);
         engine.world.proj11 = camera.projection()[5];
         renderShadows(p);

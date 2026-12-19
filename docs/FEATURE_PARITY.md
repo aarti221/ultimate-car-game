@@ -68,7 +68,7 @@ Reference: `strada-source/Strada-main/`.
 | P11 | Vehicle–vehicle collision | `contact.js` | `CollisionSystem` | NOT STARTED | SAT hull solver |
 | P12 | Barrier/rail collision | `contact.js` | same | IN PROGRESS | Simplified corridor barrier limit, not the original SAT solver |
 | P13 | Wreck & recovery | `drive.js`, `incident.js` | same | NOT STARTED | |
-| P14 | Damage penalties | `drive.js` | same | NOT STARTED | |
+| P14 | Damage penalties | `drive.js` | `CollisionSystem.java` + `GameEngine.java` | IN PROGRESS | Race/trial time penalties ported for barrier hits (8 s critical, 1 s standard, drained into the clocks); traffic-hit penalties (3 s) await the SAT solver. Device verification pending | |
 | P15 | AI traffic drivers | `traffic.js` | `TrafficSystem.java` | IN PROGRESS | Simplified cruise traffic: same-direction gap keeping, oncoming cars, hurries away when approached, gentle contact drag; original negotiation/junction behaviour not ported |
 | P16 | AI race rivals | `race.js`, `rival.js` | same | NOT STARTED | |
 | P17 | Cruise autopilot | `traffic.js :: cruiseControls` | same | NOT STARTED | |
@@ -79,8 +79,8 @@ Reference: `strada-source/Strada-main/`.
 | # | Feature | Original | Native | Status |
 | --- | --- | --- | --- | --- |
 | C1 | Chase / wide / hood / bumper / driver views | `renderer.js` | `Camera.java` | IN PROGRESS | All five views implemented; cycle via Pause menu Camera button. Device verification pending |
-| C2 | Look left/right/back | `glance.js` | same | NOT STARTED |
-| C3 | Camera shake & speed effects | `chassis.js :: shake` | same | NOT STARTED |
+| C2 | Look left/right/back | `glance.js` | `Camera.java` | IN PROGRESS | Glance orbit ported (eased look axis, momentary rear view with cut snap, barrier-aware radius/lift, fov scaling) for chase/wide/hood/bumper views; driven by new LOOK/REAR touch buttons via InputManager look/back channels. Device verification pending |
+| C3 | Camera shake & speed effects | `chassis.js :: shake` | same | IN PROGRESS | Chase/wide views now use the renderer's speed/aspect pullback, curve lead, camYaw lag and grade pitch; chassis shake (damage/scrape/vibration) and camRoll+bank roll are applied to the camera. Device verification pending |
 | C4 | Photo mode (7 cameras, orbit, zoom, aperture, focus, save PNG) | `photo-views.js`, `lens.js` | `Camera.java` orbit + `GlesRenderer` capture | IN PROGRESS | Simplified: orbit camera around the car with simulation frozen, tap to save a JPEG still to the gallery (DCIM/Strada). Seven lenses, aperture/focus and PNG export not ported |
 | C5 | Crash slow-motion camera | `incident.js` | `Incident.java` + `Camera.java` | IN PROGRESS | Time dilation (0.302 easing to 1 over the 4.8 s repair, free drive only) and the eased orbit impact cutaway ported and JVM-tested; capture triggers on critical barrier hits (deltaV>=15) until the SAT solver lands. Device verification pending |
 
@@ -143,7 +143,7 @@ Reference: `strada-source/Strada-main/`.
 | R8 | Rain rendering | `weather.js` | `RainSystem.java` | IN PROGRESS | Recycled streak-quad field around the player, intensity from climate rain; splash/puddle rendering not ported |
 | R9 | Leaves & drift | `leaves.js`, `leaf-drift.js` | `LeavesSystem.java` + `LeafBladeData.java` | IN PROGRESS | Airborne canopy leaves, resting verge litter and wake flutter ported (procedural blade geometry + cuticle texture bake, seeded drift pools, station-timed lift); settled contact lamp pools use scalar lamp/brake uniforms. Device verification pending |
 | R10 | Tyre contact trails | `contact-trails.js` | `ContactTrailsSystem.java` | IN PROGRESS | Rubber deposit ribbons (chip-grain shader, lock-up vs rolling lifetimes) and tyre mist pool (water spray, ballistic drops, slip smoke) ported for player + traffic with the original emission rates; whole-buffer uploads instead of partial ranges. Device verification pending |
-| R11 | Crash effects/debris | `crash-fx.js`, `debris.js` | same | NOT STARTED |
+| R11 | Crash effects/debris | `crash-fx.js`, `debris.js` | `DebrisSystem.java` | IN PROGRESS | Ballistic chip bursts on hard hits and wrecks (closed-form drag/gravity, tumble, terrain bounce/settle, paint/glass/trim chips) ported in simplified form; full crash-fx panel deformation pending with P13/V9. Device verification pending |
 | R12 | Post-processing / reconstruction | `reconstruct.js` | `GlesRenderer` post pass | IN PROGRESS | MSAA scene target with ACES tone mapping, saturation lift and vignette. Reconstruction/motion blur from the original not ported |
 | R13 | Motion blur | `lens.js` | same | NOT STARTED |
 | R14 | Six fidelity profiles + adaptive resolution | `fidelity.js`, `driving-resolution.js` | `GameConfig` | IN PROGRESS |

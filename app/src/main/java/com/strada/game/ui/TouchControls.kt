@@ -25,6 +25,9 @@ class TouchControls(context: Context, private val input: InputManager) : View(co
     private var throttleId = -1
     private var brakeId = -1
     private var handId = -1
+    private var lookLeftId = -1
+    private var lookRightId = -1
+    private var rearId = -1
     private var turn = 0f
 
     private val gasPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(150, 46, 92, 74) }
@@ -40,9 +43,17 @@ class TouchControls(context: Context, private val input: InputManager) : View(co
         textAlign = Paint.Align.CENTER
         textSize = 36f
     }
+    private val smallPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(220, 244, 244, 237)
+        textAlign = Paint.Align.CENTER
+    }
+    private val lookPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(140, 70, 90, 120) }
     private val gas = RectF()
     private val brake = RectF()
     private val hand = RectF()
+    private val lookL = RectF()
+    private val lookR = RectF()
+    private val rearB = RectF()
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
@@ -52,6 +63,11 @@ class TouchControls(context: Context, private val input: InputManager) : View(co
         gas.set(w - pad - size, bottom - size, w - pad, bottom)
         brake.set(gas.left - size * 1.15f, bottom - size, gas.left - size * 0.15f, bottom)
         hand.set(w - pad - size * 0.9f, pad, w - pad, pad + size * 0.55f)
+        val lb = h * 0.11f
+        lookL.set(pad, pad, pad + lb, pad + lb * 0.8f)
+        lookR.set(pad + lb * 1.15f, pad, pad + lb * 2.15f, pad + lb * 0.8f)
+        rearB.set(pad, pad + lb * 0.95f, pad + lb * 2.15f, pad + lb * 1.7f)
+        smallPaint.textSize = h * 0.05f
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -78,6 +94,9 @@ class TouchControls(context: Context, private val input: InputManager) : View(co
     }
 
     private fun assign(id: Int, x: Float, y: Float) {
+        if (lookL.contains(x, y)) { lookLeftId = id; return }
+        if (lookR.contains(x, y)) { lookRightId = id; return }
+        if (rearB.contains(x, y)) { rearId = id; return }
         val xx = if (leftPedals) width - x else x
         when {
             y > height * 0.45f && xx > width * 0.55f -> {
@@ -98,6 +117,9 @@ class TouchControls(context: Context, private val input: InputManager) : View(co
         if (id == throttleId) throttleId = -1
         if (id == brakeId) brakeId = -1
         if (id == handId) handId = -1
+        if (id == lookLeftId) lookLeftId = -1
+        if (id == lookRightId) lookRightId = -1
+        if (id == rearId) rearId = -1
     }
 
     private fun clear() {
@@ -105,6 +127,9 @@ class TouchControls(context: Context, private val input: InputManager) : View(co
         throttleId = -1
         brakeId = -1
         handId = -1
+        lookLeftId = -1
+        lookRightId = -1
+        rearId = -1
         turn = 0f
         input.clear()
     }
@@ -116,6 +141,8 @@ class TouchControls(context: Context, private val input: InputManager) : View(co
             turn.toDouble(),
             if (handId >= 0) 1.0 else 0.0
         )
+        val look = (if (lookRightId >= 0) 1.0 else 0.0) - (if (lookLeftId >= 0) 1.0 else 0.0)
+        input.setLook(look, rearId >= 0)
     }
 
     fun releaseAll() = clear()
@@ -128,6 +155,12 @@ class TouchControls(context: Context, private val input: InputManager) : View(co
         canvas.drawText("GAS", gas.centerX(), gas.centerY() + 12f, labelPaint)
         canvas.drawText("BRAKE", brake.centerX(), brake.centerY() + 12f, labelPaint)
         canvas.drawText("HB", hand.centerX(), hand.centerY() + 12f, labelPaint)
+        canvas.drawRoundRect(lookL, 16f, 16f, lookPaint)
+        canvas.drawRoundRect(lookR, 16f, 16f, lookPaint)
+        canvas.drawRoundRect(rearB, 16f, 16f, lookPaint)
+        canvas.drawText("<", lookL.centerX(), lookL.centerY() + smallPaint.textSize * 0.35f, smallPaint)
+        canvas.drawText(">", lookR.centerX(), lookR.centerY() + smallPaint.textSize * 0.35f, smallPaint)
+        canvas.drawText("REAR", rearB.centerX(), rearB.centerY() + smallPaint.textSize * 0.35f, smallPaint)
 
         // Steering arc: centre follows the finger origin, tilt follows turn.
         val cx = width * (if (leftPedals) 0.78f else 0.22f)

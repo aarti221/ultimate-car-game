@@ -11,6 +11,8 @@ public final class InputManager {
     private volatile double throttle, brake, turn, hand;
     private volatile double sensorSteer;
     private volatile boolean sensorActive;
+    private volatile double look;
+    private volatile boolean back;
 
     public void setTouch(double throttle, double brake, double turn, double hand) {
         this.throttle = Route.clamp(throttle, 0, 1);
@@ -35,5 +37,14 @@ public final class InputManager {
         return turn;
     }
 
-    public void clear() { setTouch(0, 0, 0, 0); }
+    /** Glance axis (-1..1, positive looks right) and momentary rear view. */
+    public void setLook(double look, boolean back) {
+        this.look = Route.clamp(look, -1, 1);
+        this.back = back;
+    }
+
+    public double look() { return look; }
+    public boolean back() { return back; }
+
+    public void clear() { setTouch(0, 0, 0, 0); look = 0; back = false; }
 }
