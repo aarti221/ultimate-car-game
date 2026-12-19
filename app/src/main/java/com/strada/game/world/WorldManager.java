@@ -24,6 +24,7 @@ public final class WorldManager {
     public final UnderstorySystem understory = new UnderstorySystem();
     public final CreekSystem creek = new CreekSystem();
     public final LeavesSystem leaves = new LeavesSystem();
+    public final ContactTrailsSystem trails = new ContactTrailsSystem();
     /** Shadow camera matrix + availability, set by the renderer each frame. */
     public float[] lightVP;
     public boolean shadowEnabled;
@@ -53,6 +54,7 @@ public final class WorldManager {
         understory.init(assets);
         creek.init(assets);
         leaves.init();
+        trails.init(assets);
     }
 
     public void update(double playerD, double heading, double vel, double dt) {
@@ -290,5 +292,6 @@ public final class WorldManager {
         understory.dispose();
         creek.dispose();
         leaves.dispose();
+        trails.dispose();
     }
 }

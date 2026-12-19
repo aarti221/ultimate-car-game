@@ -142,7 +142,7 @@ Reference: `strada-source/Strada-main/`.
 | R7 | Paint cube probe | `light.js` | same | NOT STARTED | Cars currently reflect an analytic sky/sun gradient (`MotorShader.envMap`); the captured cube probe pass is not implemented |
 | R8 | Rain rendering | `weather.js` | `RainSystem.java` | IN PROGRESS | Recycled streak-quad field around the player, intensity from climate rain; splash/puddle rendering not ported |
 | R9 | Leaves & drift | `leaves.js`, `leaf-drift.js` | `LeavesSystem.java` + `LeafBladeData.java` | IN PROGRESS | Airborne canopy leaves, resting verge litter and wake flutter ported (procedural blade geometry + cuticle texture bake, seeded drift pools, station-timed lift); settled contact lamp pools use scalar lamp/brake uniforms. Device verification pending |
-| R10 | Tyre contact trails | `contact-trails.js` | same | NOT STARTED |
+| R10 | Tyre contact trails | `contact-trails.js` | `ContactTrailsSystem.java` | IN PROGRESS | Rubber deposit ribbons (chip-grain shader, lock-up vs rolling lifetimes) and tyre mist pool (water spray, ballistic drops, slip smoke) ported for player + traffic with the original emission rates; whole-buffer uploads instead of partial ranges. Device verification pending |
 | R11 | Crash effects/debris | `crash-fx.js`, `debris.js` | same | NOT STARTED |
 | R12 | Post-processing / reconstruction | `reconstruct.js` | `GlesRenderer` post pass | IN PROGRESS | MSAA scene target with ACES tone mapping, saturation lift and vignette. Reconstruction/motion blur from the original not ported |
 | R13 | Motion blur | `lens.js` | same | NOT STARTED |

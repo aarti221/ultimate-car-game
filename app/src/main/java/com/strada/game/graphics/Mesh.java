@@ -6,6 +6,7 @@ import android.opengl.GLES30;
 public final class Mesh {
     private int vao, vbo, ebo, ibo, cbo, pbo, count;
     private int instanceCapacity;
+    private final java.util.List<Integer> extraVec4 = new java.util.ArrayList<>();
 
     public Mesh(float[] vertices, int[] indices, int[] attributeLocs, int[] attributeSizes) {
         count = indices.length;
@@ -137,6 +138,39 @@ public final class Mesh {
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
     }
 
+    /**
+     * Attaches one more dynamic per-instance vec4 stream at {@code location}
+     * (for multi-attribute instanced effects); returns its buffer handle
+     * for {@link #uploadVec4Stream}. Multiple streams may coexist.
+     */
+    public int attachVec4Stream(int maxInstances, int location) {
+        int[] ids = new int[1];
+        GLES30.glGenBuffers(1, ids, 0);
+        int buf = ids[0];
+        extraVec4.add(buf);
+        GLES30.glBindVertexArray(vao);
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, buf);
+        GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, maxInstances * 16,
+                null, GLES30.GL_DYNAMIC_DRAW);
+        GLES30.glEnableVertexAttribArray(location);
+        GLES30.glVertexAttribPointer(location, 4, GLES30.GL_FLOAT, false, 16, 0);
+        GLES30.glVertexAttribDivisor(location, 1);
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
+        GLES30.glBindVertexArray(0);
+        instanceCapacity = Math.max(instanceCapacity, maxInstances);
+        return buf;
+    }
+
+    /** Uploads a whole vec4 stream buffer (count instances). */
+    public void uploadVec4Stream(int buffer, float[] values, int count) {
+        if (buffer == 0 || count <= 0) return;
+        int n = Math.min(count, instanceCapacity);
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, buffer);
+        GLES30.glBufferSubData(GLES30.GL_ARRAY_BUFFER, 0, n * 16,
+                java.nio.FloatBuffer.wrap(values, 0, n * 4));
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
+    }
+
     /** Uploads the first {@code count} instance matrices (16 floats each). */
     public void uploadInstances(float[] matrices, int count) {
         if (ibo == 0 || count <= 0) return;
@@ -172,6 +206,8 @@ public final class Mesh {
         if (ibo != 0) GLES30.glDeleteBuffers(1, new int[]{ibo}, 0);
         if (cbo != 0) GLES30.glDeleteBuffers(1, new int[]{cbo}, 0);
         if (pbo != 0) GLES30.glDeleteBuffers(1, new int[]{pbo}, 0);
+        for (int b : extraVec4) if (b != 0) GLES30.glDeleteBuffers(1, new int[]{b}, 0);
+        extraVec4.clear();
         vao = vbo = ebo = ibo = cbo = pbo = 0;
         instanceCapacity = 0;
     }

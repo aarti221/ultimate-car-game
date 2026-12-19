@@ -580,6 +580,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         drawTraffic();
         drawSmoke(p);
         engine.world.drawWaterFX(camera.viewProjection(), camera.eye(), p.d);
+        drawContactTrails(p);
         if (shadowReady) {
             GLES30.glActiveTexture(GLES30.GL_TEXTURE2);
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0);
@@ -725,6 +726,32 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
                     h, 0f, 0f, 0f, (float) c.spin, (float) c.spin, paintIndex, 1f,
                     0f, 0f, 0f, 0f, c.d, 0f);
         }
+    }
+
+    /** Rubber ribbons + tyre mist/spray/smoke for player and traffic. */
+    private void drawContactTrails(VehicleState p) {
+        if (car == null) return;
+        java.util.List<com.strada.game.world.ContactTrailsSystem.TrafficView> views =
+                new java.util.ArrayList<>();
+        for (com.strada.game.vehicle.TrafficSystem.Car c : engine.traffic.cars()) {
+            ModelLoader.CarModel m = trafficModel(c.model);
+            if (m == null) continue;
+            com.strada.game.world.ContactTrailsSystem.TrafficView tv =
+                    new com.strada.game.world.ContactTrailsSystem.TrafficView();
+            tv.d = c.d;
+            tv.l = c.l;
+            tv.speed = c.speed;
+            tv.yaw = Route.heading(c.d) + (c.oncoming ? Math.PI : 0);
+            tv.sign = c.oncoming ? -1 : 1;
+            tv.offset = m.offset;
+            tv.rear = m.rear;
+            tv.front = m.front;
+            views.add(tv);
+        }
+        engine.world.trails.update(p, car.offset, car.rear, car.front, views,
+                (float) engine.world.weather.wetness, (float) engine.world.weather.rain);
+        engine.world.trails.draw(camera.viewProjection(), camera.view(), camera.projection(),
+                engine.world.environment.light, p.time, (float) Route.tunnelShade(p.d));
     }
 
     /** Draws one car (body + 4 wheels) at a world position/heading. */
