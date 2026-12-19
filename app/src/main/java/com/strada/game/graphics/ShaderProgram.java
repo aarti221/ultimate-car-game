@@ -60,6 +60,11 @@ public final class ShaderProgram {
 
     public void setVec2(String name, float x, float y) { GLES30.glUniform2f(uniform(name), x, y); }
 
+    /** Sets a vec4 array uniform from flat xyzw quadruples. */
+    public void setVec4Array(String name, float[] values, int count) {
+        GLES30.glUniform4fv(uniform(name), count, values, 0);
+    }
+
     /** Sets a vec3 array uniform from flat xyz triples. */
     public void setVec3Array(String name, float[] values, int count) {
         GLES30.glUniform3fv(uniform(name), count, values, 0);

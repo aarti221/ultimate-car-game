@@ -728,9 +728,17 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         float[] paintRgb = {paint[0] * paintScale, paint[1] * paintScale, paint[2] * paintScale};
         engine.world.cockpit.shadowVP = lightVP;
         engine.world.cockpit.shadowEnabled = shadowReady;
+        float[] dialAngle = new float[4];
+        float[] shiftPull = new float[2];
+        float[] controls = new float[4];
+        com.strada.game.world.CockpitReadings.mechanicalReadings(p, engine.config.mph, dialAngle);
+        com.strada.game.world.CockpitReadings.paddleTravel(p, shiftPull);
+        com.strada.game.world.CockpitReadings.consoleTravel(p, p.carId, controls);
+        float clutch = (float) com.strada.game.world.CockpitReadings.clutchTravel(p, p.carId);
         engine.world.cockpit.draw(camera.viewProjection(), matrix, p.carId, camera.eye(),
                 engine.world.environment.light, p.steer, p.rpm / p.maxRPM(),
-                (float) p.brakeLight, (float) p.lamps, paintRgb);
+                (float) p.brakeLight, (float) p.lamps, paintRgb,
+                dialAngle, shiftPull, controls, clutch);
     }
 
     private final java.util.Map<Integer, ModelLoader.CarModel> trafficModels = new java.util.HashMap<>();

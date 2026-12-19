@@ -1,6 +1,7 @@
 package com.strada.game.world;
 
 import android.content.res.AssetManager;
+import android.opengl.GLES30;
 import android.util.Log;
 
 import com.strada.game.graphics.LightingSystem;
@@ -27,8 +28,11 @@ public final class CockpitSystem {
     private CockpitData.Cabin[] cabins;
     private Mesh[][] trimMeshes; // [car][0=cabin,1=wheel]
     private Mesh[] glassMeshes;
+    private Mesh[] gloveMeshes;
     private ShaderProgram trimProgram, glassProgram;
+    private int hideTex;
     private boolean ready;
+    private final GripPose grip = new GripPose();
 
     /** Shadow camera set by WorldManager each frame, like VillageSystem. */
     public float[] shadowVP;
@@ -44,18 +48,36 @@ public final class CockpitSystem {
             cabins = CockpitData.parse(bytes);
             trimMeshes = new Mesh[3][2];
             glassMeshes = new Mesh[3];
+            gloveMeshes = new Mesh[3];
             for (int i = 0; i < 3; i++) {
                 trimMeshes[i][0] = build(cabins[i].cabin);
                 trimMeshes[i][1] = build(cabins[i].wheel);
                 glassMeshes[i] = build(cabins[i].glass);
+                gloveMeshes[i] = cabins[i].gloves != null ? build(cabins[i].gloves) : null;
             }
             trimProgram = new ShaderProgram(TRIM_VERT, ShaderCommon.HEAD + TRIM_FRAG);
-            glassProgram = new ShaderProgram(TRIM_VERT, ShaderCommon.HEAD + GLASS_FRAG);
+            glassProgram = new ShaderProgram(GLASS_VERT, ShaderCommon.HEAD + GLASS_FRAG);
+            hideTex = uploadHide(HideGrainData.bakeRgba());
             ready = true;
         } catch (IOException | RuntimeException e) {
             Log.e(TAG, "Cockpit unavailable", e);
             ready = false;
         }
+    }
+
+    private static int uploadHide(byte[] rgba) {
+        int[] ids = new int[1];
+        GLES30.glGenTextures(1, ids, 0);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, ids[0]);
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR_MIPMAP_LINEAR);
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR);
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_REPEAT);
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_REPEAT);
+        GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, 256, 256, 0,
+                GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, java.nio.ByteBuffer.wrap(rgba));
+        GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0);
+        return ids[0];
     }
 
     private static Mesh build(CockpitData.MeshData m) {
@@ -89,19 +111,27 @@ public final class CockpitSystem {
     }
 
     public void draw(float[] vp, float[] carMatrix, int carId, float[] eye, LightingSystem light,
-                     double steer, double revs, float brake, float lamps, float[] paintRgb) {
+                     double steer, double revs, float brake, float lamps, float[] paintRgb,
+                     float[] dialAngle, float[] shiftPull, float[] controls, float clutch) {
         if (!ready || cabins == null) return;
         int id = Math.max(0, Math.min(2, carId));
         CockpitData.Cabin cabin = cabins[id];
+        double wheelAngle = Math.max(-4.43, Math.min(4.43, -steer * WHEEL_FACTOR[id]));
+        grip.pose(id, wheelAngle);
         // Cabin trim.
-        drawTrim(trimMeshes[id][0], carMatrix, vp, carId, eye, light, revs, brake, lamps, paintRgb);
+        drawTrim(trimMeshes[id][0], carMatrix, vp, carId, eye, light, revs, brake, lamps, paintRgb,
+                dialAngle, shiftPull, controls, clutch);
         // Wheel on its column pivot with steering rotation.
         float[] wheelModel = carMatrix.clone();
         Mat4.translate(wheelModel, cabin.seatX, cabin.seatY, cabin.seatZ);
         Mat4.rotateX(wheelModel, cabin.seatPhi);
-        double wheelAngle = Math.max(-4.43, Math.min(4.43, -steer * WHEEL_FACTOR[id]));
         Mat4.rotateZ(wheelModel, (float) wheelAngle);
-        drawTrim(trimMeshes[id][1], wheelModel, vp, carId, eye, light, revs, brake, lamps, paintRgb);
+        drawTrim(trimMeshes[id][1], wheelModel, vp, carId, eye, light, revs, brake, lamps, paintRgb,
+                dialAngle, shiftPull, controls, clutch);
+        if (gloveMeshes[id] != null) {
+            drawTrim(gloveMeshes[id], wheelModel, vp, carId, eye, light, revs, brake, lamps, paintRgb,
+                    dialAngle, shiftPull, controls, clutch);
+        }
         // Glass (transparent, depth write off).
         glassProgram.use();
         setCommon(glassProgram, carMatrix, vp, eye, light);
@@ -116,7 +146,8 @@ public final class CockpitSystem {
     }
 
     private void drawTrim(Mesh mesh, float[] model, float[] vp, int carId, float[] eye, LightingSystem light,
-                          double revs, float brake, float lamps, float[] paintRgb) {
+                          double revs, float brake, float lamps, float[] paintRgb,
+                          float[] dialAngle, float[] shiftPull, float[] controls, float clutch) {
         trimProgram.use();
         setCommon(trimProgram, model, vp, eye, light);
         trimProgram.setVec3("uPaintRGB", paintRgb[0], paintRgb[1], paintRgb[2]);
@@ -124,7 +155,35 @@ public final class CockpitSystem {
         trimProgram.setFloat("uRevs", Math.max(0, Math.min(1.12f, (float) revs)));
         trimProgram.setFloat("uBrake", brake);
         trimProgram.setFloat("uLamps", lamps);
+        float[] palms = new float[8], sleeves = new float[8], wrists = new float[6];
+        for (int i = 0; i < 2; i++) {
+            System.arraycopy(grip.palms[i], 0, palms, i * 4, 4);
+            System.arraycopy(grip.sleeves[i], 0, sleeves, i * 4, 4);
+            System.arraycopy(grip.wrists[i], 0, wrists, i * 3, 3);
+        }
+        trimProgram.setVec4Array("palms", palms, 2);
+        trimProgram.setVec4Array("sleeves", sleeves, 2);
+        trimProgram.setVec3Array("wrists", wrists, 2);
+        trimProgram.setVec2("gripCurve", (float) grip.gripCurve[0], (float) grip.gripCurve[1]);
+        trimProgram.setVec4("gripShade", (float) grip.gripShade[0], (float) grip.gripShade[1],
+                (float) grip.gripShade[2], (float) grip.gripShade[3]);
+        trimProgram.setVec4("dialAngle", dialAngle[0], dialAngle[1], dialAngle[2], dialAngle[3]);
+        trimProgram.setVec2("shiftPull", shiftPull[0], shiftPull[1]);
+        trimProgram.setVec4("controls", controls[0], controls[1], controls[2], controls[3]);
+        trimProgram.setFloat("clutch", clutch);
+        trimProgram.setFloat("sweep", 0f);
+        trimProgram.setVec4("foldA", 0, 0, 0, 0);
+        trimProgram.setVec4("foldB", 0, 0, 0, 0);
+        trimProgram.setVec4Array("wingRig", new float[]{1, 0, 0, 0, 1, 0, 0, 0}, 2);
+        trimProgram.setVec2("wingRise", 0, 0);
+        trimProgram.setInt("uHide", 1);
+        android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE1);
+        android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, hideTex);
+        android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE0);
         mesh.draw();
+        android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE1);
+        android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, 0);
+        android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE0);
     }
 
     private void setCommon(ShaderProgram p, float[] model, float[] vp, float[] eye, LightingSystem light) {
@@ -159,6 +218,12 @@ public final class CockpitSystem {
             for (Mesh m : glassMeshes) if (m != null) m.dispose();
         }
         glassMeshes = null;
+        if (gloveMeshes != null) {
+            for (Mesh m : gloveMeshes) if (m != null) m.dispose();
+        }
+        gloveMeshes = null;
+        if (hideTex != 0) android.opengl.GLES30.glDeleteTextures(1, new int[]{hideTex}, 0);
+        hideTex = 0;
         try {
             if (trimProgram != null) trimProgram.dispose();
             if (glassProgram != null) glassProgram.dispose();
@@ -171,6 +236,181 @@ public final class CockpitSystem {
     // ---------------------------------------------------------------- shaders
 
     private static final String TRIM_VERT = """
+            #version 300 es
+            layout(location=0) in vec3 aPos;
+            layout(location=1) in vec3 aNormal;
+            layout(location=2) in vec2 aUv;
+            layout(location=3) in vec3 aFinish;
+            uniform mat4 uMVP,uModel;
+            uniform vec4 palms[2],sleeves[2],gripShade;
+            uniform vec2 gripCurve;
+            uniform vec3 wrists[2];
+            uniform vec4 dialAngle;
+            uniform vec2 shiftPull;
+            uniform vec4 controls;
+            uniform float clutch,sweep,modelID;
+            uniform vec4 foldA,foldB;
+            uniform vec4 wingRig[2];
+            uniform vec2 wingRise;
+            out vec3 vP;
+            out vec3 vN;
+            out vec2 vUv;
+            out vec3 vLocal;
+            out vec3 vFinish;
+            vec3 twist(vec3 p,vec4 q){return p+2.*cross(q.xyz,cross(q.xyz,p)+q.w*p);}
+            vec3 rail(vec2 xy){
+              float u=xy.x/.815,t=xy.y/.974;
+              float width=.815-(modelID>1.5?.178:.197)*t;
+              float crown=sin(3.14159265*t);
+              float h=mix(.773+.058*u*u,1.331-.061*u*u,t)+.009*crown;
+              float y=mix(1.02-.409*u*u,.19-.18*u*u,t)+.029*crown;
+              return vec3(u*width,h,-y);
+            }
+            vec3 wiper(vec2 arm,bool driver,float amount){
+              float a=driver?.037+amount*1.584:.012+amount*1.271;
+              vec2 axis=driver?vec2(-.652,.012):vec2(-.042,.002);
+              vec2 plane=axis+mat2(cos(a),sin(a),-sin(a),cos(a))*arm;
+              return rail(plane);
+            }
+            void crease(inout vec3 p,vec4 hit,inout float bent){
+              float mag=hit.y;
+              if(mag<=.0)return;
+              vec2 uv=vec2(p.x-hit.x,-p.z-hit.z);
+              float lobe=exp(-(uv.x*uv.x*hit.w+uv.y*uv.y*3.1));
+              float onset=smoothstep(.949,1.35,-p.z);
+              float strength=mag*lobe*onset;
+              float crossfold=uv.y*20.+uv.x*8.+1.8*sin(uv.x*7.);
+              float ridge=1.-abs(sin(crossfold));
+              float wrinkle=.47*ridge*ridge+.26*sin(uv.x*38.-uv.y*8.)+.16*sin(uv.x*74.+uv.y*13.);
+              p.y+=strength*(.18+.064*wrinkle-.23*smoothstep(-.02,.37,uv.y));
+              p.z+=strength*(.224+wrinkle*.061);
+              p.x-=strength*(.073*sign(hit.x)+.051*uv.x);
+              bent=max(bent,strength);
+            }
+            vec3 movePanel(vec3 p,int id,vec2 coord,inout float bent){
+              bent=0.;
+              if(id>=40&&id<=43){
+                bool driver=(id==40||id==42);
+                if(sweep>0.)p+=wiper(coord,driver,sweep)-wiper(coord,driver,0.);
+              }else if(p.z<-.889&&(id==18||id==44)){
+                crease(p,foldA,bent);
+                crease(p,foldB,bent);
+              }
+              return p;
+            }
+            vec2 rollPointer(vec2 v,vec2 cs){
+              return vec2(dot(v,cs),v.y*cs.x-v.x*cs.y);
+            }
+            void main(){
+              vec3 displaced;
+              vec3 posedNormal=aNormal;
+              int role=int(aFinish.z+.5);
+              float occ=aFinish.y;
+              float bent=0.;
+              if((aFinish.x>=45.&&aFinish.x<=53.)||aFinish.x==57.||aFinish.x==69.){
+                int side=aPos.x>0.?1:0;
+                float t=clamp((-.028-aPos.y)/.083,0.,1.);
+                float arm=t*t*(3.-2.*t);
+                vec4 palm=palms[side];
+                vec4 pose=normalize(mix(palm,sleeves[side],arm));
+                vec3 joint=vec3(sign(aPos.x)*.214,-.054,.074);
+                vec3 offset=aPos-joint;
+                float curve=gripCurve[side];
+                if(abs(curve)>.00001&&aPos.y>-.087){
+                  float reach=aPos.y>0.?.044:.028;
+                  float tt=min(1.,abs(aPos.y)/reach);
+                  float uu=min(1.,(aPos.y+.087)/.043);
+                  float ss=tt*tt*(3.-2.*tt),ww=uu*uu*(3.-2.*uu);
+                  offset.x+=curve*ss*ww;
+                  float slope=6.*(sign(aPos.y)*ww*tt*(1.-tt)/reach+ss*uu*(1.-uu)/.043);
+                  posedNormal.y-=curve*slope*aNormal.x;
+                }
+                displaced=wrists[side];
+                if(aPos.y<-.028){
+                  vec3 line=vec3(sign(aPos.x)*.272,-1.,.364);
+                  float distanceFromWrist=-aPos.y-.054;
+                  float handLength=.083*(t-t*t*t*(1.-.5*t))-.026;
+                  float armLength=distanceFromWrist-handLength;
+                  offset-=line*distanceFromWrist;
+                  displaced+=twist(line,palm)*handLength+twist(line,sleeves[side])*armLength;
+                  float lift=smoothstep(.02,.138,wrists[side].y);
+                  displaced.xy+=vec2(sign(aPos.x)*min(.034,.213*armLength),-.018*arm)*lift;
+                }
+                displaced+=twist(offset,pose);
+                if(modelID<1.5&&aPos.z<.002&&abs(displaced.x)<.161&&displaced.y>-.062&&displaced.y<.094){
+                  float x=abs(displaced.x),y=displaced.y;
+                  float pull=side==0?shiftPull.x:shiftPull.y;
+                  float travel=pull*smoothstep(.081,.134,x);
+                  float reach=smoothstep(-.062,-.048,y)*(1.-smoothstep(.079,.094,y));
+                  float contact=reach*smoothstep(.094,.106,x)*(1.-smoothstep(.143,.161,x));
+                  float curl=role>=7?(1.-smoothstep(.143,.17,abs(aPos.x)))*(1.-smoothstep(-.032,.002,aPos.z)):0.;
+                  y-=modelID<.5?.003:.008;
+                  float cap=smoothstep(.022,.034,y)*(1.-smoothstep(.060,.071,y))*(1.-smoothstep(.132,.14,x));
+                  float depth=-.03822+.00144*cap+.00979*travel*(1.-curl)-displaced.z;
+                  float compression=.5*(depth+sqrt(depth*depth+5.33e-7));
+                  displaced.yz+=contact*(vec2(modelID<.5?-.00024:.00014,.00979)*travel*curl+vec2(0.,compression));
+                }
+                posedNormal=twist(posedNormal,pose);
+              }else if(role>=11){
+                displaced=aPos;
+                if(role==14){
+                  float extension=(aPos.y-.347)*4.;
+                  displaced.xz+=controls.zw*clamp(extension,0.,1.);
+                  if(extension>0.&&extension<1.)
+                    posedNormal.y-=4.*dot(controls.zw,aNormal.xz);
+                }else{
+                  float a=role==11?.225*controls.x:role==12?.172*controls.y:.316*clutch;
+                  vec2 axis=vec2(.475,-.611);
+                  mat2 pedal=mat2(cos(a),sin(a),-sin(a),cos(a));
+                  displaced.yz=axis+pedal*(aPos.yz-axis);
+                  posedNormal.yz=pedal*aNormal.yz;
+                }
+              }else if(role==9||role==10){
+                int slot=role-9;
+                vec4 f=wingRig[slot];
+                mat2 spin=mat2(f.x,-f.y,f.y,f.x);
+                displaced=aPos;
+                displaced.xz=spin*aPos.xz+f.zw;
+                posedNormal.xz=spin*aNormal.xz;
+                if(wingRise[slot]<-1.)displaced=vec3(0.,0.,1.);
+                else displaced.y+=wingRise[slot];
+              }else if(role>0){
+                if(role<=2){
+                  float pull=role==1?shiftPull.x:shiftPull.y;
+                  displaced=aPos+vec3(0.,.0024,.0095)*pull*smoothstep(.081,.134,abs(aPos.x+.345));
+                }else{
+                  float a=role==3?dialAngle.x:role==4?dialAngle.y:role==5?dialAngle.z:dialAngle.w;
+                  float x=role==3?151.:role==4?-151.:role==5?-386.:386.;
+                  vec3 axis=vec3(-.345,.812,-.583);
+                  if(modelID>1.5)axis+=vec3(x/2400.,-.012,0.);
+                  else if(role==4||role==5)axis.x+=role==4?-.125:.125;
+                  vec2 cs=vec2(cos(a),sin(a));
+                  vec3 up3=vec3(0.,cos(.348),-sin(.348));
+                  vec3 dd=aPos-axis;
+                  vec2 v2=vec2(dd.x,dot(dd,up3));
+                  vec2 changed=mat2(cs.x,-cs.y,cs.y,cs.x)*v2-v2;
+                  displaced=axis+dd+vec3(changed.x,0.,0.)+up3*changed.y;
+                  vec3 dn=aNormal;
+                  vec2 nv2=vec2(dn.x,dot(dn,up3));
+                  vec2 nchanged=mat2(cs.x,-cs.y,cs.y,cs.x)*nv2-nv2;
+                  posedNormal=dn+vec3(nchanged.x,0.,0.)+up3*nchanged.y;
+                }
+              }else{
+                int id=int(aFinish.x+.5);
+                displaced=movePanel(aPos,id,aUv,bent);
+              }
+              vLocal=aPos;
+              vP=(uModel*vec4(displaced,1.)).xyz;
+              vN=mat3(uModel)*posedNormal;
+              vUv=aUv;
+              vFinish=aFinish;
+              gl_Position=uMVP*vec4(displaced,1.);
+            }
+            """;
+
+
+
+    private static final String GLASS_VERT = """
             #version 300 es
             layout(location=0) in vec3 aPos;
             layout(location=1) in vec3 aNormal;
@@ -197,6 +437,7 @@ public final class CockpitSystem {
     private static final String TRIM_FRAG = ShaderCommon.HEAD + """
             uniform float uModelID,uRevs,uBrake,uLamps;
             uniform vec3 uPaintRGB;
+            uniform sampler2D uHide;
             in vec3 vP;
             in vec3 vN;
             in vec2 vUv;
@@ -317,6 +558,12 @@ public final class CockpitSystem {
               else if(m==79){base=vec3(.746,.719,.685);metal=.884;spec=.69;smoothness=.748;}
               else if(m==80){base=vec3(.14,.138,.136);}
               else base=vec3(.21);
+              bool suede=m==2||m==15||m==46||m==50||m==67;
+              bool leather=(m>=45&&m<=47)||m==0||m==1||m==14||m==35||m==37||m==59||m==68||m==69||m==75||m==80||suede;
+              vec2 gp=leather?vUv:vLocal.xy+vLocal.z*vec2(.462,.836);
+              float gscale=m>=45&&m<=47?14.36:suede?11.47:m==80?8.08:m==75?8.89:m==0?11.13:9.33;
+              vec4 relief=texture(uHide,gp*(leather?gscale:6.84));
+              N=normalize(N+vec3(relief.r-.5,relief.g-.5,relief.b-.5)*.55);
               float sh=surfaceLight(vP,N);
               float ndl=max(0.,dot(N,uLightDir));
               vec3 col=base*(ambientLight(N,vP)+uSunColor*(ndl+.163)*sh);

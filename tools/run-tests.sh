@@ -59,7 +59,11 @@ javac -d "$OUT" \
   app/src/main/java/com/strada/game/world/SignKitsData.java \
   app/src/test/java/com/strada/game/world/SignDataTest.java \
   app/src/main/java/com/strada/game/world/CockpitData.java \
-  app/src/test/java/com/strada/game/world/CockpitDataTest.java
+  app/src/test/java/com/strada/game/world/CockpitDataTest.java \
+  app/src/main/java/com/strada/game/world/HideGrainData.java \
+  app/src/main/java/com/strada/game/world/GripPose.java \
+  app/src/main/java/com/strada/game/world/CockpitReadings.java \
+  app/src/test/java/com/strada/game/world/CockpitSystemsTest.java
 
 echo "== Route =="
 java -cp "$OUT" com.strada.game.world.RouteGoldenTest
@@ -108,3 +112,6 @@ java -cp "$OUT" com.strada.game.world.SignDataTest
 
 echo "== Cockpit data =="
 java -cp "$OUT" com.strada.game.world.CockpitDataTest
+
+echo "== Cockpit systems =="
+java -cp "$OUT" com.strada.game.world.CockpitSystemsTest
