@@ -30,10 +30,12 @@ public final class CockpitSystem {
     private Mesh[] glassMeshes;
     private Mesh[] gloveMeshes;
     private ShaderProgram trimProgram, glassProgram;
-    private int hideTex, beadsTex, fissureTex;
+    private int hideTex, beadsTex, fissureTex, dialsTex, radioTex, stampsTex;
+    private InstrumentCanvas instruments;
     private boolean fissureUploaded;
     private boolean ready;
     private final GripPose grip = new GripPose();
+    private float currentUnder;
     public final CockpitGlassState glassState = new CockpitGlassState();
 
     /** Shadow camera set by WorldManager each frame, like VillageSystem. */
@@ -63,6 +65,10 @@ public final class CockpitSystem {
             beadsTex = uploadBitmap(assets, "textures/beads.png");
             fissureTex = uploadBitmap(assets, "textures/beads.png");
             fissureUploaded = false;
+            instruments = new InstrumentCanvas(assets);
+            dialsTex = uploadCanvasBitmap(instruments.liveBitmap());
+            radioTex = uploadCanvasBitmap(instruments.radioBitmap());
+            stampsTex = uploadCanvasBitmap(instruments.stampsBitmap());
             ready = true;
         } catch (IOException | RuntimeException e) {
             Log.e(TAG, "Cockpit unavailable", e);
@@ -109,6 +115,41 @@ public final class CockpitSystem {
         glassState.impact(hitX, hitZ, deltaV, side);
     }
 
+    private static int uploadCanvasBitmap(android.graphics.Bitmap bmp) {
+        int[] ids = new int[1];
+        GLES30.glGenTextures(1, ids, 0);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, ids[0]);
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR_MIPMAP_LINEAR);
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR);
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE);
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE);
+        android.opengl.GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bmp, 0);
+        GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D);
+        return ids[0];
+    }
+
+    private void updateInstrumentTextures() {
+        if (instruments == null) return;
+        if (instruments.liveDirty) {
+            instruments.liveDirty = false;
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE3);
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, dialsTex);
+            android.opengl.GLUtils.texSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, instruments.liveBitmap());
+            GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D);
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0);
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+        }
+        if (instruments.radioDirty) {
+            instruments.radioDirty = false;
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE4);
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, radioTex);
+            android.opengl.GLUtils.texSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, instruments.radioBitmap());
+            GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D);
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0);
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+        }
+    }
+
     private static Mesh build(CockpitData.MeshData m) {
         int n = m.vertexCount();
         float[] v = new float[n * 11];
@@ -143,9 +184,15 @@ public final class CockpitSystem {
                      double steer, double revs, float brake, float lamps, float[] paintRgb,
                      float[] dialAngle, float[] shiftPull, float[] controls, float clutch,
                      double time, double rain, double vel, double bodyWear, double damage,
-                     boolean wrecked, float under) {
+                     boolean wrecked, float under,
+                     com.strada.game.vehicle.VehicleState state, boolean imperial) {
         if (!ready || cabins == null) return;
+        currentUnder = under;
         glassState.update(time, rain, vel, bodyWear, damage, wrecked);
+        if (instruments != null) {
+            instruments.update(state, carId, imperial, lamps);
+            updateInstrumentTextures();
+        }
         int id = Math.max(0, Math.min(2, carId));
         CockpitData.Cabin cabin = cabins[id];
         double wheelAngle = Math.max(-4.43, Math.min(4.43, -steer * WHEEL_FACTOR[id]));
@@ -222,6 +269,7 @@ public final class CockpitSystem {
         trimProgram.setVec3("uPaintRGB", paintRgb[0], paintRgb[1], paintRgb[2]);
         trimProgram.setFloat("uModelID", carId);
         trimProgram.setFloat("uRevs", Math.max(0, Math.min(1.12f, (float) revs)));
+        trimProgram.setFloat("uUnder", currentUnder);
         trimProgram.setFloat("uBrake", brake);
         trimProgram.setFloat("uLamps", lamps);
         float[] palms = new float[8], sleeves = new float[8], wrists = new float[6];
@@ -249,11 +297,26 @@ public final class CockpitSystem {
         trimProgram.setVec4Array("wingRig", rigs, 2);
         trimProgram.setVec2("wingRise", glassState.riseA, glassState.riseB);
         trimProgram.setInt("uHide", 1);
+        trimProgram.setInt("uInstruments", 3);
+        trimProgram.setInt("uNavigation", 4);
+        trimProgram.setInt("uEngraving", 5);
         android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE1);
         android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, hideTex);
+        android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE3);
+        android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, dialsTex);
+        android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE4);
+        android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, radioTex);
+        android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE5);
+        android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, stampsTex);
         android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE0);
         mesh.draw();
         android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE1);
+        android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, 0);
+        android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE3);
+        android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, 0);
+        android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE4);
+        android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, 0);
+        android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE5);
         android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, 0);
         android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE0);
     }
@@ -301,6 +364,13 @@ public final class CockpitSystem {
         if (fissureTex != 0) android.opengl.GLES30.glDeleteTextures(1, new int[]{fissureTex}, 0);
         fissureTex = 0;
         fissureUploaded = false;
+        if (dialsTex != 0) android.opengl.GLES30.glDeleteTextures(1, new int[]{dialsTex}, 0);
+        dialsTex = 0;
+        if (radioTex != 0) android.opengl.GLES30.glDeleteTextures(1, new int[]{radioTex}, 0);
+        radioTex = 0;
+        if (stampsTex != 0) android.opengl.GLES30.glDeleteTextures(1, new int[]{stampsTex}, 0);
+        stampsTex = 0;
+        instruments = null;
         try {
             if (trimProgram != null) trimProgram.dispose();
             if (glassProgram != null) glassProgram.dispose();
@@ -512,9 +582,9 @@ public final class CockpitSystem {
     // Simplified cabin(): surface palette and specular response ported;
     // instruments/navigation/engraving/hide relief deferred (28b).
     private static final String TRIM_FRAG = ShaderCommon.HEAD + """
-            uniform float uModelID,uRevs,uBrake,uLamps;
+            uniform float uModelID,uRevs,uBrake,uLamps,uUnder;
             uniform vec3 uPaintRGB;
-            uniform sampler2D uHide;
+            uniform sampler2D uHide,uInstruments,uNavigation,uEngraving;
             in vec3 vP;
             in vec3 vN;
             in vec2 vUv;
@@ -527,13 +597,34 @@ public final class CockpitSystem {
               vec3 V=safeNorm(uEye-vP);
               vec3 N=safeNorm(vN);
               if(dot(V,N)<0.)N=-N;
-              if(m==20||m==21||(m>=54&&m<=56)){
-                vec3 c=vec3(.03,.04,.05)+uSunColor*pow(sat(dot(N,safeNorm(uLightDir+V))),88.)*.25;
+              if(m==20||m==21){
+                vec3 screen=m==20?texture(uInstruments,vUv).rgb:texture(uNavigation,vUv).rgb;
+                float fres=pow(1.-sat(dot(N,V)),5.);
+                vec3 c=screen*(.72+.42*fres)+vec3(.02,.025,.03)*(1.-fres);
+                c+=uSunColor*pow(sat(dot(N,safeNorm(uLightDir+V))),88.)*.18;
                 fragColor=vec4(aerial(c,vP),.04);
                 return;
               }
-              if(m==22){
-                fragColor=vec4(vec3(.6,.58,.52)*(.6+.4*occ),.04);
+              if(m>=54&&m<=56){
+                vec3 screen=texture(uInstruments,vUv*.5+vec2((float(m)-54.)*.25,0.)).rgb;
+                float fres=pow(1.-sat(dot(N,V)),5.);
+                fragColor=vec4(aerial(screen*(.72+.42*fres)+vec3(.02,.025,.03)*(1.-fres),vP),.04);
+                return;
+              }
+              if(m==22||m==53){
+                float a=texture(uEngraving,vUv).r;
+                vec2 key=floor(vUv*8.);
+                bool badge=key.y==7.&&key.x<5.;
+                float edge=clamp(.61*fwidth(a),.078,.257);
+                float threshold=badge?.336:.263;
+                float ink=smoothstep(threshold-edge,threshold+edge,a);
+                if(ink<.081)discard;
+                vec3 letters=m==53?vec3(.749,.716,.652)*(.59+.41*occ):
+                             mix(vec3(.851,.868,.866),vec3(.981,.846,.658),uUnder*.67);
+                if(uModelID>1.5)letters=vec3(.881,.758,.519);
+                if(badge&&m==22)letters*=key.x==4.?.492:.817;
+                if(key.x==3.&&key.y==0.)letters=vec3(1.,.254,.147);
+                fragColor=vec4(aerial(letters*(.79+.209*occ)*ink,vP),.04);
                 return;
               }
               if(m==23){

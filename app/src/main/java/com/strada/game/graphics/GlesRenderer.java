@@ -740,7 +740,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
                 (float) p.brakeLight, (float) p.lamps, paintRgb,
                 dialAngle, shiftPull, controls, clutch,
                 p.time, engine.world.weather.rain, p.vel, p.bodyWear, p.damage, p.wrecked,
-                (float) Route.tunnelShade(p.d));
+                (float) Route.tunnelShade(p.d), p, engine.config.mph);
     }
 
     private final java.util.Map<Integer, ModelLoader.CarModel> trafficModels = new java.util.HashMap<>();
