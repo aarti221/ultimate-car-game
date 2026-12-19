@@ -9,7 +9,7 @@ public final class WorldManager {
     public final Environment environment = new Environment();
     public final WeatherSystem weather = new WeatherSystem();
     public final RainSystem rain = new RainSystem();
-    public final VegetationSystem vegetation = new VegetationSystem();
+    public final TreeSystem trees = new TreeSystem();
     public final LampSystem lamps = new LampSystem();
     public final BridgeSystem bridges = new BridgeSystem();
     public final TunnelSystem tunnels = new TunnelSystem();
@@ -37,7 +37,7 @@ public final class WorldManager {
         terrain.init();
         environment.init();
         rain.init();
-        vegetation.init();
+        trees.init(assets);
         lamps.init();
         bridges.init(assets);
         tunnels.init(assets);
@@ -87,13 +87,22 @@ public final class WorldManager {
         }
     }
 
-    /** Draws merged static scenery (vegetation, lamps) with the world program. */
+    /** Draws merged static scenery (lamps, signs) with the world program. */
     public void drawScenery(ShaderProgram color, float[] viewProjection, float[] eye) {
         color.use();
         setWorldUniforms(color, viewProjection, eye);
-        vegetation.draw();
         lamps.draw();
         signs.draw();
+    }
+
+    /** Instanced detailed trees near + treeline posters to the horizon. */
+    public void drawTrees(float[] viewProjection, float[] eye, double focusD) {
+        double[] pp = Route.roadPoint(focusD, 0, 0);
+        float[] playerPos = {(float) pp[0], (float) pp[1], (float) pp[2]};
+        trees.shadowVP = lightVP;
+        trees.shadowEnabled = shadowEnabled;
+        trees.draw(viewProjection, eye, playerPos, environment.light, focusD,
+                clock, (float) weather.wetness);
     }
 
     public void drawStones(ShaderProgram color, float[] viewProjection, float[] eye, double focusD) {
@@ -230,7 +239,6 @@ public final class WorldManager {
     public void drawDepthCasters(ShaderProgram depth, float[] lightVp, double focusD) {
         depth.setMatrix4("uLightVP", lightVp);
         terrain.draw();
-        vegetation.draw();
         lamps.draw();
         signs.draw();
         stones.draw(focusD);
@@ -246,7 +254,7 @@ public final class WorldManager {
         terrain.dispose();
         environment.dispose();
         rain.dispose();
-        vegetation.dispose();
+        trees.dispose();
         lamps.dispose();
         bridges.dispose();
         tunnels.dispose();
