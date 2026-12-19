@@ -45,7 +45,7 @@ public final class WorldManager {
         bridges.init(assets);
         tunnels.init(assets);
         villages.init(assets);
-        signs.init();
+        signs.init(assets);
         basin.init(assets);
         crinale.init(assets);
         stones.init(assets);
@@ -98,7 +98,18 @@ public final class WorldManager {
         color.use();
         setWorldUniforms(color, viewProjection, eye);
         lamps.draw();
-        signs.draw();
+    }
+
+    /** Reflective road signage (own program, atlas faces). */
+    public void drawSigns(float[] viewProjection, float[] eye, double focusD,
+                          float lamps, float damp, double lat, double yaw) {
+        double[] pp = Route.roadPoint(focusD, lat, 0);
+        float[] playerPos = {(float) pp[0], (float) pp[1], (float) pp[2]};
+        double hd = Route.heading(focusD) + yaw;
+        float[] playerDir = {(float) Math.sin(hd), 0f, (float) -Math.cos(hd)};
+        signs.shadowVP = lightVP;
+        signs.shadowEnabled = shadowEnabled;
+        signs.draw(viewProjection, eye, environment.light, lamps, damp, playerPos, playerDir);
     }
 
     /** Instanced detailed trees near + treeline posters to the horizon. */

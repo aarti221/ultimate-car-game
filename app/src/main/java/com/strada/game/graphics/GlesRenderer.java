@@ -580,6 +580,8 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             engine.world.drawUnderstory(camera.viewProjection(), camera.eye(), p.d);
             engine.world.drawCreek(camera.viewProjection(), camera.eye(), p.d);
             engine.world.drawTrees(camera.viewProjection(), camera.eye(), p.d);
+            engine.world.drawSigns(camera.viewProjection(), camera.eye(), p.d,
+                    (float) p.lamps, (float) engine.world.weather.wetness, p.l, (float) p.yaw);
             engine.world.drawLeaves(camera.viewProjection(), camera.eye(), p.d,
                     p.time, p.vel, p.l, p.wetness, p.wrecked,
                     (float) p.brakeLight, (float) p.lamps);

@@ -90,7 +90,7 @@ public final class UnderstorySystem {
             program = new ShaderProgram(VERT, ShaderCommon.HEAD + FRAG);
             textures = new TextureManager(assets);
             fieldsTexture = textures.load("textures/fields.png");
-            pockets = buildPockets();
+            pockets = SignSites.pockets();
             ready = true;
         } catch (IOException | RuntimeException e) {
             Log.e(TAG, "Understory survey unavailable", e);
@@ -458,54 +458,6 @@ public final class UnderstorySystem {
         float best = 0;
         for (int i = lo; i <= hi; i++) if (row[i] > best) best = row[i];
         return best != 0 ? (float) Math.max(0, best + radius - Math.abs(l)) : 0;
-    }
-
-    /** Sight-line pockets for this port's SignSystem sites (see class notes). */
-    private static float[][] buildPockets() {
-        int size = (int) Route.LENGTH + POCKET_OFFSET * 2;
-        float[][] rows = {new float[size], new float[size]};
-        int sign = 0;
-        for (Route.Section section : Route.SECTIONS) {
-            if (section.start > 0) addPocketSite(rows, section.start + 15, sign++);
-        }
-        for (double[] town : Route.TOWNS) {
-            addPocketSite(rows, town[0] - 12, sign++);
-            addPocketSite(rows, town[1] + 12, sign++);
-        }
-        return rows;
-    }
-
-    private static void addPocketSite(float[][] rows, double d, int index) {
-        if (d < 5 || d > Route.LENGTH - 5) return;
-        double side = (index % 2 == 0) ? 1 : -1;
-        double x = side * 5.4, half = 1.0;
-        double yaw = Route.heading(d);
-        float[] row = rows[side > 0 ? 1 : 0];
-        double[] p = Route.roadPoint(d, x, 0);
-        p[0] += side * half * Math.cos(yaw);
-        p[2] += side * half * Math.sin(yaw);
-        for (double span : new double[]{18, 30, 46}) {
-            double[] eye = Route.roadPoint(d - span, 1.48, 0);
-            double vx = p[0] - eye[0], vz = p[2] - eye[2];
-            for (int dd = (int) (d - span); dd <= d + 1; dd++) {
-                int ri = POCKET_OFFSET + dd;
-                if (ri < 0 || ri >= row.length) continue;
-                double a = Route.heading(dd), cx = Math.cos(a), cz = Math.sin(a);
-                double[] r = Route.roadPoint(dd, 0, 0);
-                double ex = eye[0] - r[0], ez = eye[2] - r[2];
-                double denom = vx * cz - vz * cx;
-                if (denom == 0) continue;
-                double t = Route.clamp((ez * cx - ex * cz) / denom, 0, 1);
-                double gap = (cx * (ex + vx * t) + cz * (ez + vz * t)) * side;
-                if (gap > 3.64) row[ri] = Math.max(row[ri], (float) (gap + .28));
-            }
-        }
-        double clearance = half + .204;
-        for (int dd = (int) d - 1; dd <= d + 1; dd++) {
-            int ri = POCKET_OFFSET + dd;
-            if (ri < 0 || ri >= row.length) continue;
-            row[ri] = Math.max(row[ri], (float) (Math.abs(x) + clearance));
-        }
     }
 
     // ---------------------------------------------------------------- shaders

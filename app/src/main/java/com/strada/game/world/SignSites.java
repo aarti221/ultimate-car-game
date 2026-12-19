@@ -53,6 +53,7 @@ public final class SignSites {
     }
 
     public static List<Site> roadSigns() { return ROADSIGNS; }
+    public static float[][] pockets() { return pockets; }
     public static boolean signAt(double d) { return STATIONS.containsKey((int) d); }
     public static Site siteAt(double d) { return STATIONS.get((int) d); }
 
