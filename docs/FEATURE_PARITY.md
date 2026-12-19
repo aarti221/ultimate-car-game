@@ -46,7 +46,7 @@ Reference: `strada-source/Strada-main/`.
 | V4 | Distinct per-car physics | `chassis.js :: setup` | `VehiclePhysics` | TESTED | Setup table ported; per-car golden vectors pass |
 | V5 | Wheel/suspension animation | `motor.js :: pose` | `Vehicle.java` | NOT STARTED | |
 | V6 | Paint, livery, rims, calipers | `livery.js`, `rim.js`, `calipers.js` | same | NOT STARTED | |
-| V7 | Cockpit interiors + hands | `cockpit.js` | same | NOT STARTED | 3 interiors in `cockpit.bin` |
+| V7 | Cockpit interiors + hands | `cockpit.js` | `CockpitSystem.java` + `CockpitData.java` | IN PROGRESS | Driver view now sits in the real compartment: all 3 interiors parsed (validated) with static trim/wheel/glass, seat eye and look Euler ported from cockpit.js update, wheel counter-rotates with steering. Hands posing, instrument gauges, hide grain and weather pane shaders are the next batch. Device verification pending |
 | V8 | Traffic fleet variants | `fleet.js`, `0/1/2/3/4/5-lite.car` | `TrafficSystem.java` | IN PROGRESS | All six lite models bundled and used as traffic cars; fleet variants/liveries simplified |
 | V9 | Damage (panels, glass, lamps) | `damage*.js`, `crash-*.js` | `VehicleDamage.java` + smoke/paint | IN PROGRESS | Physics damage state drives HUD warnings, paint dulling and hood smoke/steam; panel/glass/lamp geometry deformation not ported |
 | V10 | Tyre casing (pressure, burst) | `casing.js` | `TireModel.java` | IN PROGRESS | Casing model ported; barely exercised by golden scenario |

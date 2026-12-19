@@ -190,6 +190,48 @@ public final class Camera {
             Mat4.multiply(viewProjection, projection, view);
             return;
         }
+        if (mode == 4) {
+            // Driver seat (cockpit.js update): eye rides the car frame
+            // with accel/heave/shake offsets; view Euler YXZ from the
+            // camYaw lag, curve bend, glance and body roll.
+            float[] carM = Mat4.identity();
+            Mat4.translate(carM, px, py, pz);
+            Mat4.rotateY(carM, (float) -a);
+            Mat4.rotateX(carM, (float) s.pitch);
+            Mat4.rotateZ(carM, (float) s.roll);
+            double lat = Route.clamp(s.ay, -14, 14);
+            double acc = Route.clamp(s.ax, -14, 14);
+            double exL = -.345 - lat * .00054;
+            double eyL = 1.105 - s.heave * .24 + s.shake * .45;
+            double ezL = .18 + acc * .00094;
+            eye[0] = (float) (carM[0] * exL + carM[4] * eyL + carM[8] * ezL + carM[12]);
+            eye[1] = (float) (carM[1] * exL + carM[5] * eyL + carM[9] * ezL + carM[13]);
+            eye[2] = (float) (carM[2] * exL + carM[6] * eyL + carM[10] * ezL + carM[14]);
+            double bend = Route.heading(s.d + 12) - Route.heading(s.d);
+            double turn = Route.clamp(s.camYaw - s.yaw, -.22, .22);
+            double lx = -.065 - s.pitch * .59 - .04 * Math.abs(glanceAngle);
+            double ly = -turn * .33 - Route.clamp(.19 * bend, -.046, .046) - glanceAngle * .789;
+            double lz = -.58 * s.roll;
+            float[] local = Mat4.identity();
+            Mat4.rotateY(local, (float) ly);
+            Mat4.rotateX(local, (float) lx);
+            Mat4.rotateZ(local, (float) lz);
+            double dxl = -local[8], dyl = -local[9], dzl = -local[10];
+            double dirx = carM[0] * dxl + carM[4] * dyl + carM[8] * dzl;
+            double diry = carM[1] * dxl + carM[5] * dyl + carM[9] * dzl;
+            double dirz = carM[2] * dxl + carM[6] * dyl + carM[10] * dzl;
+            target[0] = (float) (eye[0] + dirx * 10);
+            target[1] = (float) (eye[1] + diry * 10);
+            target[2] = (float) (eye[2] + dirz * 10);
+            double spd = Route.smooth(2, 70, Math.abs(s.vel));
+            double relA = Route.clamp(1.57 / aspect, 1, 2.4);
+            double fov = 64 + (relA - 1) * 8 + spd * 6;
+            Mat4.perspective(projection, (float) Math.toRadians(fov), aspect, .05f, FAR);
+            initialized = true;
+            Mat4.lookAt(view, eye, target, up);
+            Mat4.multiply(viewProjection, projection, view);
+            return;
+        }
         float fx = (float) Math.sin(a), fz = (float) -Math.cos(a);
         float ex = px - fx * (float) back;
         float ey = py + (float) height;

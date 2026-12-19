@@ -598,6 +598,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         }
         drawBlobs(p);
         drawCar(p);
+        if (camera.mode() >= 4) drawCockpit(p);
         drawGhost(p);
         drawTraffic();
         drawSmoke(p);
@@ -707,6 +708,29 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
                 (float) p.frontWheel, (float) p.rearWheel, paintIndex, paintScale,
                 (float) p.brakeLight, (float) p.lamps, p.gear < 0 ? 1f : 0f,
                 (float) p.wetness, p.d, (float) Route.tunnelShade(p.d));
+    }
+
+    /** Driver-compartment interior in driver view (car hidden by drawCar). */
+    private void drawCockpit(VehicleState p) {
+        if (car == null || camera.mode() < 4) return;
+        if (p.carId != carId) loadCar(p.carId);
+        if (car == null) return;
+        Route.roadPoint(p.d, p.l, 0, scratch);
+        float h = (float) (Route.heading(p.d) + p.yaw);
+        float[] matrix = Mat4.identity();
+        Mat4.translate(matrix, (float) scratch[0], (float) scratch[1], (float) scratch[2]);
+        Mat4.rotateY(matrix, -h);
+        Mat4.rotateX(matrix, (float) p.pitch);
+        Mat4.rotateZ(matrix, (float) p.roll);
+        int paintIndex = Math.max(0, Math.min(PAINT.length - 1, p.carId));
+        float paintScale = (float) Math.max(.45, 1 - .5 * p.damage);
+        float[] paint = PAINT[paintIndex];
+        float[] paintRgb = {paint[0] * paintScale, paint[1] * paintScale, paint[2] * paintScale};
+        engine.world.cockpit.shadowVP = lightVP;
+        engine.world.cockpit.shadowEnabled = shadowReady;
+        engine.world.cockpit.draw(camera.viewProjection(), matrix, p.carId, camera.eye(),
+                engine.world.environment.light, p.steer, p.rpm / p.maxRPM(),
+                (float) p.brakeLight, (float) p.lamps, paintRgb);
     }
 
     private final java.util.Map<Integer, ModelLoader.CarModel> trafficModels = new java.util.HashMap<>();
