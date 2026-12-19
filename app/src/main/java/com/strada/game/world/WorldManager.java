@@ -32,6 +32,7 @@ public final class WorldManager {
     public final ContactTrailsSystem trails = new ContactTrailsSystem();
     public final DebrisSystem debris = new DebrisSystem();
     public final CockpitSystem cockpit = new CockpitSystem();
+    public final LampGlassSystem lampGlass = new LampGlassSystem();
     /** Shadow camera matrix + availability, set by the renderer each frame. */
     public float[] lightVP;
     public boolean shadowEnabled;
@@ -69,6 +70,7 @@ public final class WorldManager {
         trails.init(assets);
         debris.init();
         cockpit.init(assets);
+        lampGlass.init(assets);
     }
 
     public void update(double playerD, double heading, double vel, double dt) {
@@ -413,5 +415,6 @@ public final class WorldManager {
         trails.dispose();
         debris.dispose();
         cockpit.dispose();
+        lampGlass.dispose();
     }
 }

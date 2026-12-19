@@ -228,6 +228,9 @@ public final class Mesh {
 
     public int triangleCount() { return count / 3; }
 
+    /** Number of indices in the (static or dynamic capacity) index buffer. */
+    public int indexCount() { return count; }
+
     public void dispose() {
         if (vao != 0) GLES30.glDeleteVertexArrays(1, new int[]{vao}, 0);
         if (vbo != 0 || ebo != 0) GLES30.glDeleteBuffers(2, new int[]{vbo, ebo}, 0);

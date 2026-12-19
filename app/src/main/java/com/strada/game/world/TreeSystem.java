@@ -80,6 +80,7 @@ public final class TreeSystem {
         float[] detMat, detColor;
         float[] postMat, postColor;
         int detCount, postCount;
+        float[] sites; // triples (d, l, girth) of non-far detailed trees
     }
 
     // ------------------------------------------------------------------ init
@@ -335,6 +336,17 @@ public final class TreeSystem {
         return cp;
     }
 
+    /**
+     * Tree sites (d, l, girth triples) of one survey chunk, used by the
+     * argine bank-tuft survey (footholds() tree-attached growths).
+     */
+    public float[] treeSites(int index) {
+        ChunkTrees cp = chunkTrees(index);
+        return cp != null ? cp.sites : EMPTY_SITES;
+    }
+
+    private static final float[] EMPTY_SITES = new float[0];
+
     // ------------------------------------------------------------- placement
 
     private ChunkTrees generateChunk(int index) {
@@ -393,6 +405,7 @@ public final class TreeSystem {
         final ArrayList<Float> detColor = new ArrayList<>();
         final ArrayList<Float> postMat = new ArrayList<>();
         final ArrayList<Float> postColor = new ArrayList<>();
+        final ArrayList<Float> sites = new ArrayList<>();
 
         ChunkTrees build() {
             ChunkTrees cp = new ChunkTrees();
@@ -404,6 +417,7 @@ public final class TreeSystem {
             cp.postCount = postMat.size() / 16;
             cp.postMat = toArray(postMat);
             cp.postColor = toArray(postColor);
+            cp.sites = toArray(sites);
             return cp;
         }
 
@@ -466,6 +480,9 @@ public final class TreeSystem {
                     Math.min(ground(d - r, l, -.471)[1], ground(d + r, l, -.471)[1]));
             p[1] = Math.max(p[1] - 1.6, Math.min(p[1], floor + .008));
             putDetailed(b, id, p, girth, scale, girth, rot, autumn ? bright * .893 : bright, hue, phase);
+            b.sites.add((float) d);
+            b.sites.add((float) l);
+            b.sites.add((float) girth);
         }
         double w = CROWN[id][0], hc = CROWN[id][1];
         double[] view = Route.roadPoint(d - 60, 1.3, 0);

@@ -716,6 +716,20 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
                 (float) p.frontWheel, (float) p.rearWheel, paintIndex, paintScale,
                 (float) p.brakeLight, (float) p.lamps, p.gear < 0 ? 1f : 0f,
                 (float) p.wetness, p.d, (float) Route.tunnelShade(p.d));
+        // Lamp hardcoat covers: hero models only, intact body only.
+        if (p.carId >= 0 && p.carId < 3 && !p.wrecked && p.damage <= 0f && p.bodyWear <= 0f) {
+            float[] matrix = Mat4.identity();
+            Mat4.translate(matrix, (float) scratch[0], (float) scratch[1], (float) scratch[2]);
+            Mat4.rotateY(matrix, -h);
+            Mat4.rotateX(matrix, (float) p.pitch);
+            Mat4.rotateZ(matrix, (float) p.roll);
+            float[] playerPos = {(float) scratch[0], (float) scratch[1], (float) scratch[2]};
+            float[] playerDir = {(float) Math.sin(h), 0f, (float) -Math.cos(h)};
+            float moisture = Math.max(0f, Math.min(1f, .6f + .3f * (float) p.wetness));
+            engine.world.lampGlass.draw(p.carId, camera.viewProjection(), matrix, camera.eye(),
+                    playerPos, playerDir, p.d, (float) Route.tunnelShade(p.d), moisture,
+                    engine.world.environment.light, shadowReady ? lightVP : null, shadowReady);
+        }
     }
 
     /** Driver-compartment interior in driver view (car hidden by drawCar). */

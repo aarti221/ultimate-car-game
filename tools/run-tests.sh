@@ -67,7 +67,9 @@ javac -d "$OUT" \
   app/src/main/java/com/strada/game/world/IvyData.java \
   app/src/test/java/com/strada/game/world/IvyDataTest.java \
   app/src/main/java/com/strada/game/world/SprigsData.java \
-  app/src/test/java/com/strada/game/world/SprigsDataTest.java
+  app/src/test/java/com/strada/game/world/SprigsDataTest.java \
+  app/src/main/java/com/strada/game/world/LampGlassData.java \
+  app/src/test/java/com/strada/game/world/LampGlassDataTest.java
 
 echo "== Route =="
 java -cp "$OUT" com.strada.game.world.RouteGoldenTest
@@ -125,3 +127,6 @@ java -cp "$OUT" com.strada.game.world.IvyDataTest
 
 echo "== Sprigs data =="
 java -cp "$OUT" com.strada.game.world.SprigsDataTest
+
+echo "== Lamp glass data =="
+java -cp "$OUT" com.strada.game.world.LampGlassDataTest
