@@ -52,6 +52,9 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
     private int rockTexture;
     private int beadsTexture;
     private int carFieldsTexture;
+    private int slateTexture;
+    private int terrainChipTexture;
+    private int boscoTex;
     private ModelLoader.CarModel car;
     private int carId = -1;
     private long lastFrame;
@@ -222,13 +225,16 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             carProgram = null;
         }
         try {
-            terrainProgram = new ShaderProgram(TERRAIN_VERTEX, TERRAIN_FRAGMENT);
+            terrainProgram = new ShaderProgram(HillShader.VERTEX, HillShader.FRAGMENT);
             textures = new TextureManager(context.getAssets());
             groundTexture = textures.load("textures/fields.png");
             rockTexture = textures.load("textures/schist.png");
             beadsTexture = textures.load("textures/beads.png");
             carFieldsTexture = groundTexture;
-        } catch (RuntimeException e) {
+            slateTexture = textures.load("textures/slate.png");
+            terrainChipTexture = textures.load("textures/chip.png");
+            boscoTex = uploadBoscoArray(context.getAssets());
+        } catch (RuntimeException | java.io.IOException e) {
             Log.e(TAG, "Terrain textures unavailable; falling back to vertex colours", e);
             terrainProgram = null;
             groundTexture = 0;
@@ -271,6 +277,10 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         rockTexture = 0;
         beadsTexture = 0;
         carFieldsTexture = 0;
+        slateTexture = 0;
+        terrainChipTexture = 0;
+        if (boscoTex != 0) GLES30.glDeleteTextures(1, new int[]{boscoTex}, 0);
+        boscoTex = 0;
         if (car != null) {
             try {
                 car.body.mesh.dispose();
@@ -553,9 +563,9 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             engine.world.drawRoad(colorProgram, camera.viewProjection(), camera.eye());
             if (terrainProgram != null && groundTexture != 0 && rockTexture != 0) {
                 engine.world.drawTerrain(terrainProgram, camera.viewProjection(), camera.eye(),
-                        groundTexture, rockTexture, true);
+                        groundTexture, rockTexture, slateTexture, terrainChipTexture, boscoTex, p.d, true);
             } else {
-                engine.world.drawTerrain(colorProgram, camera.viewProjection(), camera.eye(), 0, 0, false);
+                engine.world.drawTerrain(colorProgram, camera.viewProjection(), camera.eye(), 0, 0, 0, 0, 0, p.d, false);
             }
             engine.world.drawScenery(colorProgram, camera.viewProjection(), camera.eye());
             engine.world.drawStructures(colorProgram, camera.viewProjection(), camera.eye(), p.d);
@@ -838,6 +848,30 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
     }
 
+    /** Uploads the 512x512x2 bosco.bin forest-floor array texture. */
+    private static int uploadBoscoArray(android.content.res.AssetManager assets) throws java.io.IOException {
+        byte[] bytes;
+        try (java.io.InputStream in = assets.open("textures/bosco.bin")) {
+            bytes = in.readAllBytes();
+        }
+        if (bytes.length != 12 + 512 * 512 * 2 * 4) throw new java.io.IOException("Bad bosco.bin");
+        java.nio.ByteBuffer buf = java.nio.ByteBuffer.wrap(bytes);
+        buf.position(12);
+        java.nio.ByteBuffer data = buf.slice();
+        int[] ids = new int[1];
+        GLES30.glGenTextures(1, ids, 0);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D_ARRAY, ids[0]);
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D_ARRAY, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR_MIPMAP_LINEAR);
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D_ARRAY, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR);
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D_ARRAY, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_REPEAT);
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D_ARRAY, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_REPEAT);
+        GLES30.glTexImage3D(GLES30.GL_TEXTURE_2D_ARRAY, 0, GLES30.GL_RGBA8, 512, 512, 2, 0,
+                GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, data);
+        GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D_ARRAY);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D_ARRAY, 0);
+        return ids[0];
+    }
+
     /** Unit-disc fan (radius 1 in XZ) scaled per car for blob shadows. */
     private static Mesh buildBlobMesh() {
         int sides = 16;
@@ -988,62 +1022,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
     // Textured terrain: original fields/schist surface textures, slope-blended
     // toward rock on steep ground. A simplified subset of surface.js (which
     // splats many more layers); vertex colour still carries the biome tint.
-    private static final String TERRAIN_VERTEX = """
-            #version 300 es
-            layout(location=0) in vec3 aPos;
-            layout(location=1) in vec3 aNormal;
-            layout(location=2) in vec3 aColor;
-            layout(location=3) in vec2 aUv;
-            uniform mat4 uMVP;
-            out vec3 vNormal;
-            out vec3 vColor;
-            out vec3 vWorld;
-            out vec2 vUv;
-            void main(){
-              vWorld=aPos;
-              vNormal=aNormal;
-              vColor=aColor;
-              vUv=aUv;
-              gl_Position=uMVP*vec4(aPos,1.0);
-            }
-            """;
 
-    private static final String TERRAIN_FRAGMENT = """
-            #version 300 es
-            precision highp float;
-            in vec3 vNormal;
-            in vec3 vColor;
-            in vec3 vWorld;
-            in vec2 vUv;
-            uniform vec3 uLightDir,uSunColor,uAmbient,uFogColor,uEye;
-            uniform float uFogStart,uFogEnd;
-            uniform sampler2D uGround,uRock;
-            uniform sampler2D uShadowMap;
-            uniform mat4 uLightVP;
-            uniform float uShadowEnabled;
-            float shadowFactor(vec3 n){
-              if(uShadowEnabled<.5) return 1.;
-              vec4 lp=uLightVP*vec4(vWorld,1.);
-              vec3 proj=lp.xyz/lp.w*.5+.5;
-              if(proj.x<0.||proj.x>1.||proj.y<0.||proj.y>1.||proj.z>1.) return 1.;
-              float depth=texture(uShadowMap,proj.xy).r;
-              float bias=clamp(.002*(1.1-dot(n,uLightDir)),.0004,.004);
-              return proj.z-bias>depth?.3:1.;
-            }
-            out vec4 outColor;
-            void main(){
-              vec3 N=normalize(vNormal);
-              vec3 ground=texture(uGround,vUv).rgb;
-              vec3 rock=texture(uRock,vUv*1.7+vec2(.37,.11)).rgb;
-              float rockMix=smoothstep(.58,.86,1.0-N.y);
-              vec3 tint=clamp(vColor*3.0,0.0,1.4);
-              vec3 albedo=mix(ground,rock,rockMix)*tint;
-              float ndl=max(dot(N,uLightDir),0.0);
-              vec3 color=albedo*(uAmbient+uSunColor*ndl*shadowFactor(N));
-              float fog=clamp((distance(vWorld,uEye)-uFogStart)/(uFogEnd-uFogStart),0.0,1.0);
-              outColor=vec4(mix(color,uFogColor,fog),1.0);
-            }
-            """;
 
     private static final String DEPTH_VERTEX = """
             #version 300 es

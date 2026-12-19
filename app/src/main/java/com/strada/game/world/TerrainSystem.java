@@ -105,9 +105,10 @@ public final class TerrainSystem {
                 vertices[v++] = r * shade;
                 vertices[v++] = g * shade;
                 vertices[v++] = b * shade;
-                // World-space UVs for the repeating ground/rock textures.
-                vertices[v++] = (float) (d * .045);
-                vertices[v++] = (float) (l * .045);
+                // Road-frame coordinates (lateral l, station d) for the
+                // surface shader, matching the original hill packet uv.
+                vertices[v++] = (float) l;
+                vertices[v++] = (float) d;
             }
         }
         mesh.updateVertices(vertices);

@@ -242,24 +242,45 @@ public final class WorldManager {
 
     /**
      * Draws the terrain skirt. When {@code textured} is true, {@code program}
-     * must be the terrain program and the two texture units are bound first;
-     * otherwise the terrain falls back to the vertex-colour program.
+     * must be the hill program and the five texture units are bound first
+     * (fields/schist/slate/chip/bosco-array); otherwise vertex colours.
      */
     public void drawTerrain(ShaderProgram program, float[] viewProjection, float[] eye,
-                            int groundTexture, int rockTexture, boolean textured) {
+                            int groundTexture, int rockTexture, int slateTexture,
+                            int chipTexture, int boscoTexture, double focusD, boolean textured) {
         program.use();
         setWorldUniforms(program, viewProjection, eye);
         if (textured) {
-            program.setInt("uGround", 0);
-            program.setInt("uRock", 1);
+            double[] pp = Route.roadPoint(focusD, 0, 0);
+            program.setVec3("uPlayerPos", (float) pp[0], (float) pp[1], (float) pp[2]);
+            program.setFloat("uDamp", (float) weather.wetness);
+            program.setFloat("uForest", (float) Route.blend(focusD, Route.FORESTS, 76));
+            program.setInt("uFields", 0);
+            program.setInt("uSchist", 1);
+            program.setInt("uShadowMap", 2);
+            program.setInt("uSlate", 3);
+            program.setInt("uChip", 4);
+            program.setInt("uBosco", 5);
             android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE0);
             android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, groundTexture);
             android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE1);
             android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, rockTexture);
+            android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE3);
+            android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, slateTexture);
+            android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE4);
+            android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, chipTexture);
+            android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE5);
+            android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D_ARRAY, boscoTexture);
             android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE0);
         }
         terrain.draw();
         if (textured) {
+            android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE5);
+            android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D_ARRAY, 0);
+            android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE4);
+            android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, 0);
+            android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE3);
+            android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, 0);
             android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE1);
             android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, 0);
             android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE0);
