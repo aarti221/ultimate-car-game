@@ -40,13 +40,13 @@ class PauseMenu(
         val musicBtn = button(if (musicOn) "Music: On" else "Music: Off") {}
         musicBtn.setOnClickListener {
             musicOn = !musicOn; onMusic()
-            it.text = if (musicOn) "Music: On" else "Music: Off"
+            musicBtn.text = if (musicOn) "Music: On" else "Music: Off"
         }
         addView(musicBtn)
         val soundBtn = button(if (soundOn) "Sound: On" else "Sound: Off") {}
         soundBtn.setOnClickListener {
             soundOn = !soundOn; onMute()
-            it.text = if (soundOn) "Sound: On" else "Sound: Off"
+            soundBtn.text = if (soundOn) "Sound: On" else "Sound: Off"
         }
         addView(soundBtn)
         addView(button("Quit") { onQuit() })
