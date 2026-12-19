@@ -101,15 +101,15 @@ Reference: `strada-source/Strada-main/`.
 
 | # | Feature | Original | Native | Status |
 | --- | --- | --- | --- | --- |
-| A1 | Engine synthesis per car | `engine.js`, `sonic-power.js` | `VehicleAudio` | NOT STARTED |
-| A2 | Road/tyre noise | `sonic-road.js` | same | NOT STARTED |
-| A3 | Traffic audio | `sonic-traffic.js` | `EnvironmentAudio` | NOT STARTED |
-| A4 | Weather audio | `sonic-weather.js` | same | NOT STARTED |
-| A5 | Ambience | `sonic-ambience.js` | same | NOT STARTED |
-| A6 | Cues & foley | `sonic-cues.js`, `sonic-foley.js` | same | NOT STARTED |
-| A7 | Music (2 tracks) | `audio.js`, `public/sound/*.mp3` | same | NOT STARTED |
-| A8 | Volume/mix settings | `audio.js` | `AudioEngine` | NOT STARTED |
-| A9 | Cabin acoustic model | `engine.js` | same | NOT STARTED |
+| A1 | Engine synthesis per car | `engine.js`, `sonic-power.js` | `VehicleAudio.java` | IN PROGRESS | Layered per-car synth from the sonic-power presets (cylinder count/scale/turbo spool/torque load, firing exhaust noise, decel pops); impulse-response banks simplified. Device audio verification pending |
+| A2 | Road/tyre noise | `sonic-road.js` | same | IN PROGRESS | Rumble+hiss layers by speed/wetness with slip squeal, in the same synth thread |
+| A3 | Traffic audio | `sonic-traffic.js` | same | IN PROGRESS | Nearest-traffic pass-by voice (doppler-ish saw, distance gain, lateral pan) |
+| A4 | Weather audio | `sonic-weather.js` | same | IN PROGRESS | Cabin rain layer by rain intensity, muffled in tunnels |
+| A5 | Ambience | `sonic-ambience.js` | same | IN PROGRESS | Waterfall roar by distance to FALL, wind-in-forest gain, slow-speed birdsong chirps |
+| A6 | Cues & foley | `sonic-cues.js`, `sonic-foley.js` | same | IN PROGRESS | Sector beep, finish arpeggio, impact thud and photo shutter cues wired to engine/renderer events |
+| A7 | Music (2 tracks) | `audio.js`, `public/sound/*.mp3` | `EnvironmentAudio.java` | IN PROGRESS | Both bundled tracks playable via Pause → Music toggle with volume from mix settings |
+| A8 | Volume/mix settings | `audio.js` | `AudioEngine.java` + settings | IN PROGRESS | Engine/Road/Music/Master sliders persisted (SettingsManager + GameConfig) and applied live where the engine is running; mute toggle in Pause |
+| A9 | Cabin acoustic model | `engine.js` | same | IN PROGRESS | Glazing low-pass with tunnel muffle, DC block and soft-knee master; early-reflection taps simplified out. Device verification pending |
 
 ## Interface
 

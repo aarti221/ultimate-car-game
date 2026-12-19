@@ -14,6 +14,8 @@ public final class GameConfig {
     public final boolean trial;
     /** Road race against traffic-system rivals instead of free drive. */
     public final boolean race;
+    /** Audio mix (0..1): engine layer, road layer, music, master. */
+    public final float volEngine, volRoad, volMusic, volMaster;
 
     public GameConfig(boolean mph, boolean leftPedals, boolean sensorSteering, int quality) {
         this(mph, leftPedals, sensorSteering, quality, false, 0, false);
@@ -36,6 +38,13 @@ public final class GameConfig {
 
     public GameConfig(boolean mph, boolean leftPedals, boolean sensorSteering, int quality,
                       boolean preferVulkan, int carId, boolean trial, boolean race) {
+        this(mph, leftPedals, sensorSteering, quality, preferVulkan, carId, trial, race,
+                .8f, .8f, .6f, 1f);
+    }
+
+    public GameConfig(boolean mph, boolean leftPedals, boolean sensorSteering, int quality,
+                      boolean preferVulkan, int carId, boolean trial, boolean race,
+                      float volEngine, float volRoad, float volMusic, float volMaster) {
         this.mph = mph;
         this.leftPedals = leftPedals;
         this.sensorSteering = sensorSteering;
@@ -44,14 +53,20 @@ public final class GameConfig {
         this.carId = Math.max(0, Math.min(2, carId));
         this.trial = trial;
         this.race = race;
+        this.volEngine = volEngine;
+        this.volRoad = volRoad;
+        this.volMusic = volMusic;
+        this.volMaster = volMaster;
     }
 
     public GameConfig withTrial(boolean trial) {
-        return new GameConfig(mph, leftPedals, sensorSteering, quality, preferVulkan, carId, trial, race);
+        return new GameConfig(mph, leftPedals, sensorSteering, quality, preferVulkan, carId, trial, race,
+                volEngine, volRoad, volMusic, volMaster);
     }
 
     public GameConfig withModes(boolean trial, boolean race) {
-        return new GameConfig(mph, leftPedals, sensorSteering, quality, preferVulkan, carId, trial, race);
+        return new GameConfig(mph, leftPedals, sensorSteering, quality, preferVulkan, carId, trial, race,
+                volEngine, volRoad, volMusic, volMaster);
     }
 
     public static GameConfig defaults() { return new GameConfig(false, false, false, 1, false, 0, false); }

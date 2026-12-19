@@ -57,6 +57,7 @@ public final class GameEngine {
         this.config = config;
         this.input = input;
         this.audio = audio;
+        audio.setMix(config.volEngine, config.volRoad, config.volMusic, config.volMaster);
         this.vehicles = new VehicleManager();
         this.world = new WorldManager();
         this.player = vehicles.createPlayer(0);
@@ -124,6 +125,7 @@ public final class GameEngine {
             player.penalty = 0;
         }
         if (pendingHitClosing > 6) {
+            audio.cueImpact((float) Math.min(1, pendingHitClosing / 20));
             double[] cp = com.strada.game.world.Route.roadPoint(player.d, player.l, .6);
             world.debris.burst(cp[0], cp[1], cp[2], Route.heading(player.d) + player.yaw,
                     pendingHitSide, 0, pendingHitClosing * .16, paintColor(player.carId), player.d);
@@ -149,7 +151,7 @@ public final class GameEngine {
         if (trial) stepTrial(dt);
         world.update(player.d, com.strada.game.world.Route.heading(player.d) + player.yaw,
                 player.vel, dt);
-        audio.drive(player);
+        audio.drive(player, traffic, world.weather.rain, world.weather.wetness);
     }
 
     private void stepRace(double dt) {
@@ -169,6 +171,7 @@ public final class GameEngine {
             raceFinished = true;
             finishPosition = pos;
             raceAge = 0;
+            audio.cueFinish();
         }
     }
 
@@ -238,10 +241,12 @@ public final class GameEngine {
             lastSplitName = sections[trialSector].name;
             sectorStartTime = trialTime;
             splitAge = 0;
+            audio.cueSector();
         }
         if (player.d >= com.strada.game.world.Route.LENGTH - 10) {
             trialFinished = true;
             finishTime = trialTime;
+            audio.cueFinish();
         }
     }
 

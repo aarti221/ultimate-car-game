@@ -16,6 +16,10 @@ public final class SettingsManager {
     private static final String KEY_VULKAN = "preferVulkan";
     private static final String KEY_CAR = "selectedCar";
     private static final String KEY_BEST_TRIAL = "bestTrialSeconds";
+    private static final String KEY_VOL_ENGINE = "volEngine";
+    private static final String KEY_VOL_ROAD = "volRoad";
+    private static final String KEY_VOL_MUSIC = "volMusic";
+    private static final String KEY_VOL_MASTER = "volMaster";
 
     private final SharedPreferences prefs;
 
@@ -56,7 +60,17 @@ public final class SettingsManager {
         prefs.edit().putFloat(KEY_BEST_TRIAL, (float) seconds).apply();
     }
 
+    public float volEngine() { return prefs.getFloat(KEY_VOL_ENGINE, .8f); }
+    public void setVolEngine(float v) { prefs.edit().putFloat(KEY_VOL_ENGINE, v).apply(); }
+    public float volRoad() { return prefs.getFloat(KEY_VOL_ROAD, .8f); }
+    public void setVolRoad(float v) { prefs.edit().putFloat(KEY_VOL_ROAD, v).apply(); }
+    public float volMusic() { return prefs.getFloat(KEY_VOL_MUSIC, .6f); }
+    public void setVolMusic(float v) { prefs.edit().putFloat(KEY_VOL_MUSIC, v).apply(); }
+    public float volMaster() { return prefs.getFloat(KEY_VOL_MASTER, 1f); }
+    public void setVolMaster(float v) { prefs.edit().putFloat(KEY_VOL_MASTER, v).apply(); }
+
     public GameConfig snapshot() {
-        return new GameConfig(mph(), leftPedals(), sensorSteering(), quality(), preferVulkan(), selectedCar());
+        return new GameConfig(mph(), leftPedals(), sensorSteering(), quality(), preferVulkan(), selectedCar(),
+                false, false, volEngine(), volRoad(), volMusic(), volMaster());
     }
 }

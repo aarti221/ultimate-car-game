@@ -60,7 +60,8 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
         addView(hud, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(touch, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         pauseMenu = PauseMenu(context, ::resume, ::restart, ::quit,
-            onCamera = ::cycleCamera, onPhoto = ::enterPhoto)
+            onCamera = ::cycleCamera, onPhoto = ::enterPhoto,
+            onMusic = { audio.toggleMusic() }, onMute = { audio.setMuted(!audio.muted()) })
         addView(pauseMenu, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         // Transparent tap catcher used only in photo mode (tap = shoot).
         photoTapView = android.view.View(context).apply {

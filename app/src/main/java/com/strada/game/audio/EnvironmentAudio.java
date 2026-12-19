@@ -16,6 +16,14 @@ public final class EnvironmentAudio {
     private MediaPlayer player;
     private int trackIndex;
     private boolean started;
+    private float volume = .6f;
+
+    public void setVolume(float v) {
+        volume = Math.max(0, Math.min(1, v));
+        if (player != null) {
+            try { player.setVolume(volume, volume); } catch (IllegalStateException ignored) { }
+        }
+    }
 
     public EnvironmentAudio(Context context) {
         assets = context.getAssets();
@@ -33,7 +41,7 @@ public final class EnvironmentAudio {
             mp.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
             mp.setLooping(true);
             mp.prepare();
-            mp.setVolume(.5f, .5f);
+            mp.setVolume(volume, volume);
             mp.start();
             player = mp;
             started = true;

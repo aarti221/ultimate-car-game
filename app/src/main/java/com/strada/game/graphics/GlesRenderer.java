@@ -191,6 +191,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         }
         bitmap.recycle();
         final boolean ok = saved;
+        engine.audio.cuePhoto();
         hud.post(() -> Toast.makeText(context,
                 ok ? "Photo saved to gallery" : "Photo save failed",
                 Toast.LENGTH_SHORT).show());

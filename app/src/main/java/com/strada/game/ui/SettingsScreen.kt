@@ -6,6 +6,7 @@ import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.SeekBar
 import android.widget.TextView
 import com.strada.game.graphics.VulkanRenderer
 import com.strada.game.save.SettingsManager
@@ -22,6 +23,20 @@ object SettingsScreen {
                 text = title
                 textSize = 16f
                 setPadding(0, 24, 0, 4)
+            })
+        }
+        fun slider(label: String, value: Float, onChange: (Float) -> Unit) {
+            layout.addView(TextView(activity).apply { text = label; textSize = 13f })
+            layout.addView(SeekBar(activity).apply {
+                max = 100
+                progress = (value * 100).toInt()
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                        if (fromUser) onChange(p / 100f)
+                    }
+                    override fun onStartTrackingTouch(sb: SeekBar?) {}
+                    override fun onStopTrackingTouch(sb: SeekBar?) {}
+                })
             })
         }
         fun check(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
@@ -46,6 +61,12 @@ object SettingsScreen {
             textSize = 13f
             setPadding(0, 2, 0, 6)
         })
+
+        section("Audio")
+        slider("Engine", settings.volEngine()) { settings.setVolEngine(it) }
+        slider("Road & wind", settings.volRoad()) { settings.setVolRoad(it) }
+        slider("Music", settings.volMusic()) { settings.setVolMusic(it) }
+        slider("Master", settings.volMaster()) { settings.setVolMaster(it) }
 
         section("Video")
         val quality = RadioGroup(activity)

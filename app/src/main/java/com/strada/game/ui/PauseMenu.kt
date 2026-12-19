@@ -16,7 +16,11 @@ class PauseMenu(
     private val onQuit: () -> Unit,
     private val onCamera: () -> Unit = {},
     private val onPhoto: () -> Unit = {},
+    private val onMusic: () -> Unit = {},
+    private val onMute: () -> Unit = {},
 ) : LinearLayout(context) {
+    private var musicOn = false
+    private var soundOn = true
     init {
         orientation = VERTICAL
         gravity = Gravity.CENTER
@@ -33,6 +37,18 @@ class PauseMenu(
         addView(button("Restart") { hide(); onRestart() })
         addView(button("Camera") { hide(); onCamera(); onResume() })
         addView(button("Photo mode") { hide(); onPhoto() })
+        val musicBtn = button(if (musicOn) "Music: On" else "Music: Off") {}
+        musicBtn.setOnClickListener {
+            musicOn = !musicOn; onMusic()
+            it.text = if (musicOn) "Music: On" else "Music: Off"
+        }
+        addView(musicBtn)
+        val soundBtn = button(if (soundOn) "Sound: On" else "Sound: Off") {}
+        soundBtn.setOnClickListener {
+            soundOn = !soundOn; onMute()
+            it.text = if (soundOn) "Sound: On" else "Sound: Off"
+        }
+        addView(soundBtn)
         addView(button("Quit") { onQuit() })
     }
 
