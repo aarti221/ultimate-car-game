@@ -4,7 +4,7 @@ import android.opengl.GLES30;
 
 /** A VAO/VBO/EBO triangle mesh with interleaved vertex attributes. */
 public final class Mesh {
-    private int vao, vbo, ebo, ibo, cbo, count;
+    private int vao, vbo, ebo, ibo, cbo, pbo, count;
     private int instanceCapacity;
 
     public Mesh(float[] vertices, int[] indices, int[] attributeLocs, int[] attributeSizes) {
@@ -110,6 +110,33 @@ public final class Mesh {
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
     }
 
+    /** Attaches a dynamic per-instance vec4 stream at {@code location}. */
+    public void attachInstanceVec4(int maxInstances, int location) {
+        int[] ids = new int[1];
+        GLES30.glGenBuffers(1, ids, 0);
+        pbo = ids[0];
+        GLES30.glBindVertexArray(vao);
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, pbo);
+        GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, maxInstances * 16,
+                null, GLES30.GL_DYNAMIC_DRAW);
+        GLES30.glEnableVertexAttribArray(location);
+        GLES30.glVertexAttribPointer(location, 4, GLES30.GL_FLOAT, false, 16, 0);
+        GLES30.glVertexAttribDivisor(location, 1);
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
+        GLES30.glBindVertexArray(0);
+        instanceCapacity = Math.max(instanceCapacity, maxInstances);
+    }
+
+    /** Uploads the first {@code count} instance vec4s. */
+    public void uploadInstanceVec4(float[] values, int count) {
+        if (pbo == 0 || count <= 0) return;
+        int n = Math.min(count, instanceCapacity);
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, pbo);
+        GLES30.glBufferSubData(GLES30.GL_ARRAY_BUFFER, 0, n * 16,
+                java.nio.FloatBuffer.wrap(values, 0, n * 4));
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
+    }
+
     /** Uploads the first {@code count} instance matrices (16 floats each). */
     public void uploadInstances(float[] matrices, int count) {
         if (ibo == 0 || count <= 0) return;
@@ -144,7 +171,8 @@ public final class Mesh {
         if (vbo != 0 || ebo != 0) GLES30.glDeleteBuffers(2, new int[]{vbo, ebo}, 0);
         if (ibo != 0) GLES30.glDeleteBuffers(1, new int[]{ibo}, 0);
         if (cbo != 0) GLES30.glDeleteBuffers(1, new int[]{cbo}, 0);
-        vao = vbo = ebo = ibo = cbo = 0;
+        if (pbo != 0) GLES30.glDeleteBuffers(1, new int[]{pbo}, 0);
+        vao = vbo = ebo = ibo = cbo = pbo = 0;
         instanceCapacity = 0;
     }
 }

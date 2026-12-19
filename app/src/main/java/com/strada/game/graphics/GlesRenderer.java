@@ -564,6 +564,9 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             engine.world.drawUnderstory(camera.viewProjection(), camera.eye(), p.d);
             engine.world.drawCreek(camera.viewProjection(), camera.eye(), p.d);
             engine.world.drawTrees(camera.viewProjection(), camera.eye(), p.d);
+            engine.world.drawLeaves(camera.viewProjection(), camera.eye(), p.d,
+                    p.time, p.vel, p.l, p.wetness, p.wrecked,
+                    (float) p.brakeLight, (float) p.lamps);
             if (terrainProgram != null) {
                 boolean textured = groundTexture != 0 && rockTexture != 0;
                 engine.world.drawCrinale(terrainProgram, textured, groundTexture, rockTexture,

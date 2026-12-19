@@ -23,6 +23,7 @@ public final class WorldManager {
     public final CableSystem cable = new CableSystem();
     public final UnderstorySystem understory = new UnderstorySystem();
     public final CreekSystem creek = new CreekSystem();
+    public final LeavesSystem leaves = new LeavesSystem();
     /** Shadow camera matrix + availability, set by the renderer each frame. */
     public float[] lightVP;
     public boolean shadowEnabled;
@@ -51,6 +52,7 @@ public final class WorldManager {
         cable.init(assets);
         understory.init(assets);
         creek.init(assets);
+        leaves.init();
     }
 
     public void update(double playerD, double heading, double vel, double dt) {
@@ -146,6 +148,21 @@ public final class WorldManager {
         creek.shadowVP = lightVP;
         creek.shadowEnabled = shadowEnabled;
         creek.draw(viewProjection, eye, environment.light, focusD, clock);
+    }
+
+    /** Airborne leaves + verge litter (own cutout program). */
+    public void drawLeaves(float[] viewProjection, float[] eye, double focusD,
+                           double time, double vel, double lat, double wetCar,
+                           boolean wrecked, float brake, float lamps) {
+        double[] pp = Route.roadPoint(focusD, 0, 0);
+        float[] playerPos = {(float) pp[0], (float) pp[1], (float) pp[2]};
+        double hd = Route.heading(focusD);
+        float[] playerDir = {(float) Math.sin(hd), 0f, (float) -Math.cos(hd)};
+        leaves.shadowVP = lightVP;
+        leaves.shadowEnabled = shadowEnabled;
+        leaves.draw(viewProjection, eye, playerPos, playerDir, environment.light,
+                time, focusD, lat, vel, wetCar, weather.rain, wrecked,
+                brake, lamps, dusk(), (float) weather.wetness);
     }
 
     /** Blended waterfall veils + the haul rope (own blend state). */
@@ -272,5 +289,6 @@ public final class WorldManager {
         cable.dispose();
         understory.dispose();
         creek.dispose();
+        leaves.dispose();
     }
 }
