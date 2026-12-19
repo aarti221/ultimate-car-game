@@ -54,6 +54,11 @@ public final class ShaderProgram {
         GLES30.glUniformMatrix4fv(uniform(name), 1, false, m, 0);
     }
 
+    /** Sets an array of mat4 uniforms (count matrices, 16 floats each). */
+    public void setMatrix4Array(String name, float[] values, int count) {
+        GLES30.glUniformMatrix4fv(uniform(name), count, false, values, 0);
+    }
+
     public void setMatrix3(String name, float[] m) {
         GLES30.glUniformMatrix3fv(uniform(name), 1, false, m, 0);
     }

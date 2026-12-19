@@ -63,7 +63,11 @@ javac -d "$OUT" \
   app/src/main/java/com/strada/game/world/HideGrainData.java \
   app/src/main/java/com/strada/game/world/GripPose.java \
   app/src/main/java/com/strada/game/world/CockpitReadings.java \
-  app/src/test/java/com/strada/game/world/CockpitSystemsTest.java
+  app/src/test/java/com/strada/game/world/CockpitSystemsTest.java \
+  app/src/main/java/com/strada/game/world/IvyData.java \
+  app/src/test/java/com/strada/game/world/IvyDataTest.java \
+  app/src/main/java/com/strada/game/world/SprigsData.java \
+  app/src/test/java/com/strada/game/world/SprigsDataTest.java
 
 echo "== Route =="
 java -cp "$OUT" com.strada.game.world.RouteGoldenTest
@@ -115,3 +119,9 @@ java -cp "$OUT" com.strada.game.world.CockpitDataTest
 
 echo "== Cockpit systems =="
 java -cp "$OUT" com.strada.game.world.CockpitSystemsTest
+
+echo "== Ivy data =="
+java -cp "$OUT" com.strada.game.world.IvyDataTest
+
+echo "== Sprigs data =="
+java -cp "$OUT" com.strada.game.world.SprigsDataTest

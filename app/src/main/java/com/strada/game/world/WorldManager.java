@@ -18,6 +18,9 @@ public final class WorldManager {
     public final BasinSystem basin = new BasinSystem();
     public final CrinaleSystem crinale = new CrinaleSystem();
     public final StonesSystem stones = new StonesSystem();
+    public final RockSystem rocks = new RockSystem();
+    public final IvySystem ivy = new IvySystem();
+    public final SprigsSystem sprigs = new SprigsSystem();
     public final SiteSystem sites = new SiteSystem();
     public final ForteSystem forte = new ForteSystem();
     public final StellaSystem stella = new StellaSystem();
@@ -52,6 +55,9 @@ public final class WorldManager {
         basin.init(assets);
         crinale.init(assets);
         stones.init(assets);
+        rocks.init(assets);
+        ivy.init(assets);
+        sprigs.init(assets);
         sites.init(assets);
         forte.init(assets);
         stella.init(assets);
@@ -132,6 +138,32 @@ public final class WorldManager {
         color.use();
         setWorldUniforms(color, viewProjection, eye);
         stones.draw(focusD);
+    }
+
+    /** Outcrop boulders and scree beds (own cliff material, cast shadows). */
+    public void drawRocks(float[] viewProjection, float[] eye, double focusD) {
+        rocks.shadowVP = lightVP;
+        rocks.shadowEnabled = shadowEnabled;
+        rocks.draw(viewProjection, eye, environment.light, focusD, clock,
+                (float) weather.wetness, (float) Route.blend(focusD, Route.FORESTS, 76),
+                (float) weather.cover);
+    }
+
+    /** Ivy and saxifrage pinned to the live rock hosts (own blade material). */
+    public void drawIvy(float[] viewProjection, float[] eye, double focusD, boolean orbit) {
+        ivy.shadowVP = lightVP;
+        ivy.shadowEnabled = shadowEnabled;
+        ivy.draw(viewProjection, eye, environment.light, focusD, clock,
+                (float) weather.rain, (float) weather.wetness, orbit, rocks);
+    }
+
+    /** Branchlets growing from detailed tree sockets (own shoot material). */
+    public void drawSprigs(float[] viewProjection, float[] eye, double focusD, boolean orbit) {
+        double[] pp = Route.roadPoint(focusD, 0, 0);
+        float[] playerPos = {(float) pp[0], (float) pp[1], (float) pp[2]};
+        trees.refreshHosts(focusD);
+        sprigs.draw(viewProjection, eye, playerPos, environment.light, focusD,
+                clock, (float) weather.wetness, trees, orbit);
     }
 
     /** Opaque waterfall rock face + cable-car line and carriers. */
@@ -343,6 +375,7 @@ public final class WorldManager {
         lamps.draw();
         signs.draw();
         stones.draw(focusD);
+        rocks.drawDepth(depth, lightVp, focusD);
         bridges.drawDepth(depth, lightVp, focusD);
         tunnels.draw(focusD);
         villages.drawDepth(depth, lightVp, focusD);
@@ -366,6 +399,9 @@ public final class WorldManager {
         basin.dispose();
         crinale.dispose();
         stones.dispose();
+        rocks.dispose();
+        ivy.dispose();
+        sprigs.dispose();
         sites.dispose();
         forte.dispose();
         stella.dispose();

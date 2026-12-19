@@ -234,6 +234,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             slateTexture = textures.load("textures/slate.png");
             terrainChipTexture = textures.load("textures/chip.png");
             boscoTex = uploadBoscoArray(context.getAssets());
+            engine.world.rocks.boscoTexture = boscoTex;
         } catch (RuntimeException | java.io.IOException e) {
             Log.e(TAG, "Terrain textures unavailable; falling back to vertex colours", e);
             terrainProgram = null;
@@ -583,10 +584,14 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             engine.world.drawVillages(camera.viewProjection(), camera.eye(), p.d);
             engine.world.drawBasin(colorProgram, camera.viewProjection(), camera.eye(), p.d);
             engine.world.drawStones(colorProgram, camera.viewProjection(), camera.eye(), p.d);
+            boolean orbitView = camera.mode() == Camera.PHOTO_ORBIT;
+            engine.world.drawRocks(camera.viewProjection(), camera.eye(), p.d);
+            engine.world.drawIvy(camera.viewProjection(), camera.eye(), p.d, orbitView);
             engine.world.drawLandmarks(camera.viewProjection(), camera.view(), camera.eye(), p.d);
             engine.world.drawUnderstory(camera.viewProjection(), camera.eye(), p.d);
             engine.world.drawCreek(camera.viewProjection(), camera.eye(), p.d);
             engine.world.drawTrees(camera.viewProjection(), camera.eye(), p.d);
+            engine.world.drawSprigs(camera.viewProjection(), camera.eye(), p.d, orbitView);
             engine.world.drawSigns(camera.viewProjection(), camera.eye(), p.d,
                     (float) p.lamps, (float) engine.world.weather.wetness, p.l, (float) p.yaw);
             engine.world.drawLeaves(camera.viewProjection(), camera.eye(), p.d,

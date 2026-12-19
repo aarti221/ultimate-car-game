@@ -73,6 +73,7 @@ public final class TreeSystem {
     private int postCount;
     private int lastCenter = Integer.MIN_VALUE;
     private double lastFocus = Double.NaN;
+    private long revision;
 
     private static final class ChunkTrees {
         int[] detSpecies;
@@ -242,11 +243,44 @@ public final class TreeSystem {
         android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE0);
     }
 
+    /**
+     * Ensures the detailed tree lists are fresh for {@code focusD}; used by
+     * SprigsSystem to read the same host transforms as the drawn trees.
+     */
+    public void refreshHosts(double focusD) {
+        if (!ready) return;
+        double[] pp = Route.roadPoint(focusD, 0, 0);
+        float[] pos = {(float) pp[0], (float) pp[1], (float) pp[2]};
+        updateInstances(focusD, pos);
+    }
+
+    /** Monotonic counter incremented whenever the detailed host lists change. */
+    public long revision() { return revision; }
+
+    /** Focus distance that produced the current detailed host lists. */
+    public double lastFocusD() { return lastFocus; }
+
+    /** Live detailed-tree host count for species 0–4 (sprigs.js hosts). */
+    public int hostCount(int species) {
+        return ready && species >= 0 && species < 5 ? detCount[species] : 0;
+    }
+
+    /** Live detailed-tree host matrices (16 floats each). */
+    public float[] hostMatrices(int species) {
+        return species >= 0 && species < 5 ? detMat[species] : null;
+    }
+
+    /** Live detailed-tree host colours (3 floats each). */
+    public float[] hostColors(int species) {
+        return species >= 0 && species < 5 ? detColor[species] : null;
+    }
+
     private void updateInstances(double focusD, float[] playerPos) {
         int center = (int) Math.floor(focusD / Route.CHUNK);
         if (center == lastCenter && Math.abs(focusD - lastFocus) < 5.5) return;
         lastCenter = center;
         lastFocus = focusD;
+        revision++;
         detCount[0] = detCount[1] = detCount[2] = detCount[3] = detCount[4] = 0;
         postCount = 0;
         double eyeX = playerPos[0], eyeZ = playerPos[2];

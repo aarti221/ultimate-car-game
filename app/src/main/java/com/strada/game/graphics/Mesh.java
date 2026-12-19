@@ -9,7 +9,20 @@ public final class Mesh {
     private final java.util.List<Integer> extraVec4 = new java.util.ArrayList<>();
 
     public Mesh(float[] vertices, int[] indices, int[] attributeLocs, int[] attributeSizes) {
-        count = indices.length;
+        this(vertices, indices, attributeLocs, attributeSizes, false, indices.length);
+    }
+
+    /**
+     * Allocates a dynamic uint index buffer of {@code maxIndices} entries
+     * (initially empty draws); {@link #updateIndices} fills a drawn prefix.
+     */
+    public Mesh(float[] vertices, int[] attributeLocs, int[] attributeSizes, int maxIndices) {
+        this(vertices, null, attributeLocs, attributeSizes, true, maxIndices);
+    }
+
+    private Mesh(float[] vertices, int[] indices, int[] attributeLocs, int[] attributeSizes,
+                 boolean dynamicIndices, int indexCapacity) {
+        count = dynamicIndices ? indexCapacity : indices.length;
         int strideFloats = 0;
         for (int size : attributeSizes) strideFloats += size;
         int[] buffers = new int[2];
@@ -34,8 +47,13 @@ public final class Mesh {
         }
 
         GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, ebo);
-        GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, indices.length * 4,
-                java.nio.IntBuffer.wrap(indices), GLES30.GL_STATIC_DRAW);
+        if (dynamicIndices) {
+            GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, indexCapacity * 4,
+                    null, GLES30.GL_DYNAMIC_DRAW);
+        } else {
+            GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, indices.length * 4,
+                    java.nio.IntBuffer.wrap(indices), GLES30.GL_STATIC_DRAW);
+        }
         GLES30.glBindVertexArray(0);
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
         GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0);
@@ -188,6 +206,16 @@ public final class Mesh {
         GLES30.glDrawElementsInstanced(GLES30.GL_TRIANGLES, count,
                 GLES30.GL_UNSIGNED_INT, 0, Math.min(instances, instanceCapacity));
         GLES30.glBindVertexArray(0);
+    }
+
+    /** Uploads the first {@code count} uint indices into a dynamic index buffer. */
+    public void updateIndices(int[] values, int count) {
+        if (ebo == 0 || count <= 0) return;
+        int n = Math.min(count, this.count);
+        GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, ebo);
+        GLES30.glBufferSubData(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0, n * 4,
+                java.nio.IntBuffer.wrap(values, 0, n));
+        GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0);
     }
 
     /** Replaces the vertex data of a mesh whose topology is unchanged. */
