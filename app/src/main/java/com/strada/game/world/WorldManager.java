@@ -125,6 +125,10 @@ public final class WorldManager {
         sites.shadowVP = lightVP;
         sites.shadowEnabled = shadowEnabled;
         sites.drawRotor(viewProjection, eye, environment.light, focusD, clock);
+        sites.drawPorto(viewProjection, eye, environment.light, focusD, clock,
+                dusk, (float) weather.rain);
+        sites.drawObservatory(viewProjection, eye, environment.light, focusD, clock,
+                dusk, (float) weather.rain);
     }
 
     /** Instanced fern/bramble/willowherb understory around the player. */

@@ -27,6 +27,10 @@ public final class SiteData {
 
     public static final class Placed extends SiteMesh {
         public float east, north, elevation, angle;
+        /** Porto only: per-vertex rig (boat id in z, weight in w); null otherwise. */
+        public float[] rig;
+        /** Observatory only: header articulation angles. */
+        public float equator, base, pitch;
     }
 
     // ------------------------------------------------------------------ Porto
@@ -46,6 +50,7 @@ public final class SiteData {
         mesh.positions = new float[count * 3];
         mesh.normals = new byte[count * 3];
         mesh.colours = new byte[count * 4];
+        mesh.rig = new float[count * 4];
         for (int i = 0; i < count; i++) {
             int p = 28 + i * 20;
             mesh.positions[i * 3] = buf.getShort(p) / 256f;
@@ -58,6 +63,10 @@ public final class SiteData {
             mesh.colours[i * 4 + 1] = bytes[p + 11];
             mesh.colours[i * 4 + 2] = bytes[p + 12];
             mesh.colours[i * 4 + 3] = bytes[p + 9];
+            mesh.rig[i * 4] = buf.getShort(p + 16);
+            mesh.rig[i * 4 + 1] = -buf.getShort(p + 18);
+            mesh.rig[i * 4 + 2] = bytes[p + 13] & 0xff;
+            mesh.rig[i * 4 + 3] = bytes[p + 14] & 0xff;
         }
         mesh.indices = readU16(buf, 28 + 20 * count, indices);
         return mesh;
@@ -75,6 +84,9 @@ public final class SiteData {
         mesh.north = buf.getFloat(16);
         mesh.elevation = buf.getFloat(20);
         mesh.angle = buf.getFloat(24); // azimuth
+        mesh.equator = buf.getFloat(28);
+        mesh.base = buf.getFloat(32);
+        mesh.pitch = buf.getFloat(36);
         if (44 + 14L * count + (long) indices * 2 != bytes.length) {
             throw new IOException("Invalid OBS1 sizes");
         }
