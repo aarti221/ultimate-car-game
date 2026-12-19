@@ -211,11 +211,17 @@ public final class WorldManager {
         return environment.light.dusk;
     }
 
-    /** Draws the viaducts near the player. */
-    public void drawStructures(ShaderProgram color, float[] viewProjection, float[] eye, double focusD) {
-        color.use();
-        setWorldUniforms(color, viewProjection, eye);
-        bridges.draw(focusD);
+    /** Draws the viaducts with the masonry atlas material. */
+    public void drawBridges(float[] viewProjection, float[] view, float[] projection, float[] eye,
+                            double focusD, float brake, float lamps, double lat, double yaw) {
+        double[] pp = Route.roadPoint(focusD, lat, 0);
+        float[] playerPos = {(float) pp[0], (float) pp[1], (float) pp[2]};
+        double hd = Route.heading(focusD) + yaw;
+        float[] playerDir = {(float) Math.sin(hd), 0f, (float) -Math.cos(hd)};
+        bridges.shadowVP = lightVP;
+        bridges.shadowEnabled = shadowEnabled;
+        bridges.draw(viewProjection, view, projection, eye, environment.light, focusD,
+                (float) weather.wetness, lamps, brake, playerPos, playerDir);
     }
 
     /** Draws tunnel bores with the enamel atlas material. */
@@ -327,7 +333,7 @@ public final class WorldManager {
         lamps.draw();
         signs.draw();
         stones.draw(focusD);
-        bridges.draw(focusD);
+        bridges.drawDepth(depth, lightVp, focusD);
         tunnels.draw(focusD);
         villages.drawDepth(depth, lightVp, focusD);
         cascata.drawDepth(depth, lightVp, focusD);
