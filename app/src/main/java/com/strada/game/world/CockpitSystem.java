@@ -30,9 +30,11 @@ public final class CockpitSystem {
     private Mesh[] glassMeshes;
     private Mesh[] gloveMeshes;
     private ShaderProgram trimProgram, glassProgram;
-    private int hideTex;
+    private int hideTex, beadsTex, fissureTex;
+    private boolean fissureUploaded;
     private boolean ready;
     private final GripPose grip = new GripPose();
+    public final CockpitGlassState glassState = new CockpitGlassState();
 
     /** Shadow camera set by WorldManager each frame, like VillageSystem. */
     public float[] shadowVP;
@@ -58,6 +60,9 @@ public final class CockpitSystem {
             trimProgram = new ShaderProgram(TRIM_VERT, ShaderCommon.HEAD + TRIM_FRAG);
             glassProgram = new ShaderProgram(GLASS_VERT, ShaderCommon.HEAD + GLASS_FRAG);
             hideTex = uploadHide(HideGrainData.bakeRgba());
+            beadsTex = uploadBitmap(assets, "textures/beads.png");
+            fissureTex = uploadBitmap(assets, "textures/beads.png");
+            fissureUploaded = false;
             ready = true;
         } catch (IOException | RuntimeException e) {
             Log.e(TAG, "Cockpit unavailable", e);
@@ -78,6 +83,30 @@ public final class CockpitSystem {
         GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D);
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0);
         return ids[0];
+    }
+
+    private static int uploadBitmap(AssetManager assets, String path) throws IOException {
+        android.graphics.Bitmap bmp;
+        try (InputStream in = assets.open(path)) {
+            bmp = android.graphics.BitmapFactory.decodeStream(in);
+        }
+        int[] ids = new int[1];
+        GLES30.glGenTextures(1, ids, 0);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, ids[0]);
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR_MIPMAP_LINEAR);
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR);
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_REPEAT);
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_REPEAT);
+        android.opengl.GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bmp, 0);
+        GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0);
+        bmp.recycle();
+        return ids[0];
+    }
+
+    /** Impact entry point for the glass state (barrier hits). */
+    public void glassImpact(double hitX, double hitZ, double deltaV, double side) {
+        glassState.impact(hitX, hitZ, deltaV, side);
     }
 
     private static Mesh build(CockpitData.MeshData m) {
@@ -112,8 +141,11 @@ public final class CockpitSystem {
 
     public void draw(float[] vp, float[] carMatrix, int carId, float[] eye, LightingSystem light,
                      double steer, double revs, float brake, float lamps, float[] paintRgb,
-                     float[] dialAngle, float[] shiftPull, float[] controls, float clutch) {
+                     float[] dialAngle, float[] shiftPull, float[] controls, float clutch,
+                     double time, double rain, double vel, double bodyWear, double damage,
+                     boolean wrecked, float under) {
         if (!ready || cabins == null) return;
+        glassState.update(time, rain, vel, bodyWear, damage, wrecked);
         int id = Math.max(0, Math.min(2, carId));
         CockpitData.Cabin cabin = cabins[id];
         double wheelAngle = Math.max(-4.43, Math.min(4.43, -steer * WHEEL_FACTOR[id]));
@@ -136,6 +168,21 @@ public final class CockpitSystem {
         glassProgram.use();
         setCommon(glassProgram, carMatrix, vp, eye, light);
         glassProgram.setVec3("uPaintRGB", paintRgb[0], paintRgb[1], paintRgb[2]);
+        glassProgram.setFloat("uUnder", under);
+        glassProgram.setFloat("uDamp", (float) Math.max(0, Math.min(1, 1 - rain * .4)));
+        glassProgram.setFloat("uCracks", glassState.cracks);
+        glassProgram.setFloat("uRainRate", glassState.rainRate);
+        glassProgram.setFloat("uWetClock", glassState.wetClock);
+        glassProgram.setFloat("uPhase", glassState.phase);
+        glassProgram.setFloat("uCruise", glassState.cruise);
+        glassProgram.setInt("uFissures", 5);
+        glassProgram.setInt("uBeads", 6);
+        updateFissureTexture();
+        android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE5);
+        android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, fissureTex);
+        android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE6);
+        android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, beadsTex);
+        android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE0);
         android.opengl.GLES30.glEnable(android.opengl.GLES30.GL_BLEND);
         android.opengl.GLES30.glBlendFunc(android.opengl.GLES30.GL_SRC_ALPHA,
                 android.opengl.GLES30.GL_ONE_MINUS_SRC_ALPHA);
@@ -143,6 +190,28 @@ public final class CockpitSystem {
         glassMeshes[id].draw();
         android.opengl.GLES30.glDisable(android.opengl.GLES30.GL_BLEND);
         android.opengl.GLES30.glDepthMask(true);
+        android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE5);
+        android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, 0);
+        android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE6);
+        android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, 0);
+        android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE0);
+    }
+
+    private void updateFissureTexture() {
+        android.graphics.Bitmap bmp = glassState.fissureBitmap();
+        if (bmp == null) return;
+        if (!glassState.consumeFissureDirty()) return;
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE5);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, fissureTex);
+        if (!fissureUploaded) {
+            android.opengl.GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bmp, 0);
+            fissureUploaded = true;
+        } else {
+            android.opengl.GLUtils.texSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, bmp);
+        }
+        GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0);
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
     }
 
     private void drawTrim(Mesh mesh, float[] model, float[] vp, int carId, float[] eye, LightingSystem light,
@@ -171,11 +240,14 @@ public final class CockpitSystem {
         trimProgram.setVec2("shiftPull", shiftPull[0], shiftPull[1]);
         trimProgram.setVec4("controls", controls[0], controls[1], controls[2], controls[3]);
         trimProgram.setFloat("clutch", clutch);
-        trimProgram.setFloat("sweep", 0f);
-        trimProgram.setVec4("foldA", 0, 0, 0, 0);
-        trimProgram.setVec4("foldB", 0, 0, 0, 0);
-        trimProgram.setVec4Array("wingRig", new float[]{1, 0, 0, 0, 1, 0, 0, 0}, 2);
-        trimProgram.setVec2("wingRise", 0, 0);
+        trimProgram.setFloat("sweep", glassState.sweep);
+        trimProgram.setVec4("foldA", glassState.folds[0][0], glassState.folds[0][1], glassState.folds[0][2], glassState.folds[0][3]);
+        trimProgram.setVec4("foldB", glassState.folds[1][0], glassState.folds[1][1], glassState.folds[1][2], glassState.folds[1][3]);
+        float[] rigs = new float[8];
+        System.arraycopy(glassState.rigA, 0, rigs, 0, 4);
+        System.arraycopy(glassState.rigB, 0, rigs, 4, 4);
+        trimProgram.setVec4Array("wingRig", rigs, 2);
+        trimProgram.setVec2("wingRise", glassState.riseA, glassState.riseB);
         trimProgram.setInt("uHide", 1);
         android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE1);
         android.opengl.GLES30.glBindTexture(android.opengl.GLES30.GL_TEXTURE_2D, hideTex);
@@ -224,6 +296,11 @@ public final class CockpitSystem {
         gloveMeshes = null;
         if (hideTex != 0) android.opengl.GLES30.glDeleteTextures(1, new int[]{hideTex}, 0);
         hideTex = 0;
+        if (beadsTex != 0) android.opengl.GLES30.glDeleteTextures(1, new int[]{beadsTex}, 0);
+        beadsTex = 0;
+        if (fissureTex != 0) android.opengl.GLES30.glDeleteTextures(1, new int[]{fissureTex}, 0);
+        fissureTex = 0;
+        fissureUploaded = false;
         try {
             if (trimProgram != null) trimProgram.dispose();
             if (glassProgram != null) glassProgram.dispose();
@@ -577,18 +654,110 @@ public final class CockpitSystem {
             """;
 
     private static final String GLASS_FRAG = ShaderCommon.HEAD + """
+            uniform sampler2D uFissures,uBeads;
+            uniform float uCracks,uRainRate,uWetClock,uPhase,uCruise,uDamp,uUnder;
             in vec3 vP;
             in vec3 vN;
             in vec2 vUv;
             in vec3 vLocal;
             in vec3 vFinish;
             out vec4 fragColor;
+            float traverse(vec2 xy,bool driver){
+              vec2 p=xy-(driver?vec2(-.652,.012):vec2(-.042,.002));
+              float a=atan(p.y,p.x);
+              float lo=driver?.037:.012;
+              float len=driver?1.584:1.271;
+              float height=(a-lo)/len;
+              float reach=driver?.892:.806;
+              float base=driver?.102:.091;
+              float r=length(p);
+              float pass=(1.-smoothstep(reach-.003,reach+.004,r))*smoothstep(base-.004,base+.003,r);
+              pass*=smoothstep(-.007,.003,height)*(1.-smoothstep(1.,1.005,height));
+              float crossing=acos(1.-2.*clamp(height,.0,1.))/6.28318530718;
+              float elapsed=min(fract(uPhase-crossing),fract(uPhase+crossing));
+              float streak=.907+.092*sin(r*1048.+sin(287.*r));
+              float residual=streak*(.991-.493*smoothstep(.018,.79,elapsed));
+              return pass*residual;
+            }
+            vec4 drops(vec2 uv,float age){
+              vec2 field=uv*vec2(37.,25.);
+              vec2 cell=floor(field);
+              vec2 frac=fract(field)-.5;
+              float rnd=hash21(cell),rnd2=hash21(cell+25.8);
+              float t=fract(age*(.44+rnd*.37)+rnd2);
+              float trigger=smoothstep(.0,.034,t)*(1.-smoothstep(.81,1.,t));
+              float drift=t*t*t*(.5-uCruise*.85);
+              vec2 center=vec2((rnd-.5)*.51+.024*sin(age*12.+rnd*17.),(rnd2-.5)*.27-drift);
+              vec2 delta=frac-center;
+              delta.y*=mix(1.14,.47,t);
+              float sz=.032+.072*rnd2;
+              vec2 d=delta/max(.012,sz);
+              float ball=(1.-smoothstep(.62,1.,dot(d,d)))*trigger;
+              float thread=(1.-smoothstep(.09,.31,abs(d.x)))*smoothstep(.36,1.28,d.y)*smoothstep(-.12,.15,drift);
+              return vec4(d.xy,ball,thread);
+            }
+            vec4 glazing(bool door,vec3 V){
+              vec2 st=vUv;
+              float edge=min(min(st.x,1.-st.x),min(st.y,1.-st.y));
+              if(!door&&edge>.197&&uRainRate<=.002&&uCracks==.0){
+                float k=max(0.,dot(-V,uLightDir));
+                vec3 clean=vec3(.149,.202,.222)+uSunColor*(k*k*k*k)*(1.-uUnder)*.172;
+                return vec4(clean,.012);
+              }
+              float rim=1.-smoothstep(.004,.024,edge);
+              float border=max(1.-smoothstep(.003,.007,edge),.454*rim);
+              vec2 xy=vec2((st.x-.5)*1.63,st.y*.974);
+              vec2 uv=door?vLocal.zy:xy;
+              vec4 droplets=texture(uBeads,uv*1.374);
+              float mask=door?.244:mix(.36,.013,smoothstep(.018,.085,edge));
+              float wet=mask*uDamp;
+              float glint=0.,drip=0.;
+              if(uRainRate>.002){
+                float clear=door?0.:max(traverse(xy,true),traverse(xy,false));
+                wet=mix(wet,(door?.705:.89)-clear*.812,uRainRate);
+                vec4 live=drops(uv,uWetClock);
+                drip=(live.b+.162*live.a)*wet*uRainRate;
+                glint=live.b*(.65-live.y)*wet;
+              }
+              float speck=droplets.b*wet;
+              float k2=max(0.,dot(-V,uLightDir));
+              float glare=k2*k2*k2*k2;
+              float top=smoothstep(.825,.992,st.y);
+              vec3 tint=mix(vec3(.149,.202,.222),vec3(.029,.151,.172),top);
+              vec3 rgb=tint+uSunColor*glare*(1.-uUnder)*.172;
+              float a=door?.045:.012+.05*top+.046*rim;
+              float curved=dot(droplets.rg-.5,vec2(-.46,1.));
+              vec3 spec=mix(vec3(.019,.032,.048),uFogColor*1.23,smoothstep(-.088,.087,curved))*(1.-uUnder*.69);
+              rgb=mix(rgb,spec,smoothstep(.0,.486,speck));
+              a+=speck*.437;
+              rgb=mix(rgb,uFogColor*glint*(1.-uUnder*.665)+vec3(.027,.043,.061),clamp(drip*2.7,.0,1.));
+              a+=drip*.61;
+              if(!door){
+                float ghostY=.124+.046*sin(st.x*8.373+.37);
+                float arc=(1.-smoothstep(.0,.018,abs(st.y-ghostY)))*.026;
+                float pad=(1.-smoothstep(.026,.193,st.y))*.036;
+                a+=(arc+pad)*(1.-uUnder)*(.65+.35*glare);
+              }
+              if(uCracks>.0){
+                float panel=door?(vLocal.x<0.?.6:.8):0.;
+                vec2 chipUV=vec2(panel+(door?.2:.6)*st.x,st.y);
+                vec3 chip=texture(uFissures,chipUV).rgb;
+                float feature=max(chip.r,chip.g);
+                vec3 highlight=mix(uFogColor,vec3(.975,.992,1.),.54)*(1.-uUnder*.59);
+                vec3 edgeTone=mix(vec3(.037,.062,.088),highlight,smoothstep(-.128,.104,chip.r-chip.g));
+                float splinter=smoothstep(.012,.467,feature);
+                rgb=mix(rgb,edgeTone,splinter);
+                a+=splinter*(.43+.44*feature)+chip.b*.306;
+              }
+              rgb=mix(rgb,vec3(.023,.026,.031),border);
+              a=mix(a,.983,border);
+              return vec4(rgb,min(a,.989));
+            }
             void main(){
+              int surface=int(vFinish.x+.5);
               vec3 V=safeNorm(uEye-vP);
-              vec3 N=safeNorm(vN);
-              float fres=pow(1.-abs(dot(N,V)),2.);
-              vec3 col=uFogColor*(.75+.45*fres);
-              fragColor=vec4(col,.08+.3*fres);
+              fragColor=glazing(surface==27,V);
             }
             """;
+
 }

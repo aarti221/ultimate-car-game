@@ -738,7 +738,9 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         engine.world.cockpit.draw(camera.viewProjection(), matrix, p.carId, camera.eye(),
                 engine.world.environment.light, p.steer, p.rpm / p.maxRPM(),
                 (float) p.brakeLight, (float) p.lamps, paintRgb,
-                dialAngle, shiftPull, controls, clutch);
+                dialAngle, shiftPull, controls, clutch,
+                p.time, engine.world.weather.rain, p.vel, p.bodyWear, p.damage, p.wrecked,
+                (float) Route.tunnelShade(p.d));
     }
 
     private final java.util.Map<Integer, ModelLoader.CarModel> trafficModels = new java.util.HashMap<>();

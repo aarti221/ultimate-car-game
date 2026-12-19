@@ -126,6 +126,7 @@ public final class GameEngine {
         }
         if (pendingHitClosing > 6) {
             audio.cueImpact((float) Math.min(1, pendingHitClosing / 20));
+            world.cockpit.glassImpact(pendingHitSide * .9, 0, pendingHitClosing, pendingHitSide);
             double[] cp = com.strada.game.world.Route.roadPoint(player.d, player.l, .6);
             world.debris.burst(cp[0], cp[1], cp[2], Route.heading(player.d) + player.yaw,
                     pendingHitSide, 0, pendingHitClosing * .16, paintColor(player.carId), player.d);
