@@ -50,6 +50,8 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
     private TextureManager textures;
     private int groundTexture;
     private int rockTexture;
+    private int beadsTexture;
+    private int carFieldsTexture;
     private ModelLoader.CarModel car;
     private int carId = -1;
     private long lastFrame;
@@ -213,7 +215,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             colorProgram = null;
         }
         try {
-            carProgram = new ShaderProgram(CAR_VERTEX, CAR_FRAGMENT);
+            carProgram = new ShaderProgram(MotorShader.VERTEX, MotorShader.FRAGMENT);
         } catch (RuntimeException e) {
             Log.e(TAG, "Car shader failed; car will not be drawn", e);
             carProgram = null;
@@ -223,6 +225,8 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             textures = new TextureManager(context.getAssets());
             groundTexture = textures.load("textures/fields.png");
             rockTexture = textures.load("textures/schist.png");
+            beadsTexture = textures.load("textures/beads.png");
+            carFieldsTexture = groundTexture;
         } catch (RuntimeException e) {
             Log.e(TAG, "Terrain textures unavailable; falling back to vertex colours", e);
             terrainProgram = null;
@@ -264,6 +268,8 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         textures = null;
         groundTexture = 0;
         rockTexture = 0;
+        beadsTexture = 0;
+        carFieldsTexture = 0;
         if (car != null) {
             try {
                 car.body.mesh.dispose();
@@ -671,7 +677,9 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         float paintScale = (float) Math.max(.45, 1 - .5 * p.damage);
         drawVehicleMesh(car, (float) scratch[0], (float) scratch[1], (float) scratch[2],
                 h, (float) p.pitch, (float) p.roll, (float) p.steer,
-                (float) p.frontWheel, (float) p.rearWheel, paintIndex, paintScale);
+                (float) p.frontWheel, (float) p.rearWheel, paintIndex, paintScale,
+                (float) p.brakeLight, (float) p.lamps, p.gear < 0 ? 1f : 0f,
+                (float) p.wetness, p.d, (float) Route.tunnelShade(p.d));
     }
 
     private final java.util.Map<Integer, ModelLoader.CarModel> trafficModels = new java.util.HashMap<>();
@@ -697,7 +705,8 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         if (pose == null) return;
         Route.roadPoint(pose[0], pose[1], 0, scratch);
         drawVehicleMesh(car, (float) scratch[0], (float) scratch[1], (float) scratch[2],
-                (float) pose[2], 0f, 0f, 0f, 0f, 0f, PAINT.length - 1, 1f);
+                (float) pose[2], 0f, 0f, 0f, 0f, 0f, PAINT.length - 1, 1f,
+                0f, 0f, 0f, 0f, pose[0], 0f);
     }
 
     private void drawTraffic() {
@@ -710,7 +719,8 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             float h = (float) Route.heading(c.d) + (c.oncoming ? (float) Math.PI : 0f);
             int paintIndex = Math.max(0, Math.min(PAINT.length - 1, c.model));
             drawVehicleMesh(model, (float) scratch[0], (float) scratch[1], (float) scratch[2],
-                    h, 0f, 0f, 0f, (float) c.spin, (float) c.spin, paintIndex, 1f);
+                    h, 0f, 0f, 0f, (float) c.spin, (float) c.spin, paintIndex, 1f,
+                    0f, 0f, 0f, 0f, c.d, 0f);
         }
     }
 
@@ -719,7 +729,8 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
                                  float x, float y, float z, float heading,
                                  float pitch, float roll, float steer,
                                  float spinFront, float spinRear, int paintIndex,
-                                 float paintScale) {
+                                 float paintScale, float brake, float lamps, float reverse,
+                                 float damp, double odometer, float under) {
         float[] matrix = Mat4.identity();
         Mat4.translate(matrix, x, y, z);
         Mat4.rotateY(matrix, -heading);
@@ -744,6 +755,28 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         carProgram.setFloat("uShadowEnabled", shadowReady ? 1f : 0f);
         float[] paint = PAINT[Math.max(0, Math.min(PAINT.length - 1, paintIndex))];
         carProgram.setVec3("uPaint", paint[0] * paintScale, paint[1] * paintScale, paint[2] * paintScale);
+        carProgram.setFloat("uBrake", brake);
+        carProgram.setFloat("uLamps", lamps);
+        carProgram.setFloat("uReverse", reverse);
+        carProgram.setFloat("uDamp", damp);
+        carProgram.setFloat("uOdometer", (float) odometer);
+        carProgram.setFloat("uUnder", under);
+        carProgram.setVec3("uPlayerPos", x, y, z);
+        double hd = Route.heading(odometer);
+        carProgram.setVec3("uPlayerDir", (float) Math.sin(hd), 0f, (float) -Math.cos(hd));
+        carProgram.setVec3("uTunnelHue", .9f, .75f, .55f);
+        float dirt = .044f + .3f * (1f - paintScale);
+        carProgram.setVec4("uCoatState",
+                Math.max(0f, Math.min(1f, .6f + .3f * damp)), dirt, dirt, .174f);
+        carProgram.setVec3("uSillState", .018f + (1f - paintScale) * .2f,
+                .018f + (1f - paintScale) * .2f, 0f);
+        carProgram.setInt("uBeads", 1);
+        carProgram.setInt("uFields", 3);
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE1);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, beadsTexture);
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE3);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, carFieldsTexture);
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
 
         carProgram.setMatrix4("uModel", matrix);
         model.body.mesh.draw();
@@ -765,6 +798,11 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
                 model.wheel.mesh.draw();
             }
         }
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE1);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0);
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE3);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0);
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
     }
 
     /** Unit-disc fan (radius 1 in XZ) scaled per car for blob shadows. */
@@ -1045,88 +1083,5 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             }
             """;
 
-    private static final String CAR_VERTEX = """
-            #version 300 es
-            layout(location=0) in vec3 aPos;
-            layout(location=1) in vec3 aNormal;
-            layout(location=2) in vec2 aFinish;
-            uniform mat4 uModel,uViewProj;
-            out vec3 vNormal;
-            out vec2 vFinish;
-            out vec3 vWorld;
-            void main(){
-              vec4 world=uModel*vec4(aPos,1.0);
-              vWorld=world.xyz;
-              vNormal=mat3(uModel)*aNormal;
-              vFinish=aFinish;
-              gl_Position=uViewProj*world;
-            }
-            """;
 
-    // Finish palette and lighting follow the original motor.js material,
-    // reduced to the parts the native material system implements today.
-    private static final String CAR_FRAGMENT = """
-            #version 300 es
-            precision highp float;
-            in vec3 vNormal;
-            in vec2 vFinish;
-            in vec3 vWorld;
-            uniform vec3 uPaint,uLightDir,uSunColor,uAmbient,uFogColor,uEye;
-            uniform float uFogStart,uFogEnd;
-            uniform sampler2D uShadowMap;
-            uniform mat4 uLightVP;
-            uniform float uShadowEnabled;
-            float shadowFactor(vec3 n){
-              if(uShadowEnabled<.5) return 1.;
-              vec4 lp=uLightVP*vec4(vWorld,1.);
-              vec3 proj=lp.xyz/lp.w*.5+.5;
-              if(proj.x<0.||proj.x>1.||proj.y<0.||proj.y>1.||proj.z>1.) return 1.;
-              float depth=texture(uShadowMap,proj.xy).r;
-              float bias=clamp(.002*(1.1-dot(n,uLightDir)),.0004,.004);
-              return proj.z-bias>depth?.3:1.;
-            }
-            out vec4 outColor;
-            vec3 finishColor(int m){
-              if(m==0)return uPaint;
-              if(m==1)return vec3(.025,.038,.049);
-              if(m==2)return vec3(.032,.035,.042);
-              if(m==3)return vec3(.021,.022,.026);
-              if(m==4)return vec3(.38,.395,.427);
-              if(m==5)return vec3(.58,.584,.589);
-              if(m==6)return vec3(.072,.071,.074);
-              if(m==7)return vec3(.39,.009,.023);
-              if(m==8||m==9)return vec3(.54,.014,.028);
-              if(m==10)return vec3(.74,.81,.94);
-              if(m==11)return vec3(.91,.891,.813);
-              if(m==12)return vec3(.02,.197,.54);
-              if(m==13)return vec3(.95,.634,.038);
-              if(m==14)return vec3(.053,.056,.064);
-              if(m==15)return vec3(.126,.14,.164);
-              if(m==16)return vec3(.74,.053,.015);
-              if(m==17)return vec3(.23,.22,.21);
-              if(m==18)return vec3(.092,.091,.088);
-              if(m==19)return vec3(.018,.021,.023);
-              if(m==20)return vec3(.39,.357,.293);
-              return vec3(.11);
-            }
-            void main(){
-              vec3 N=normalize(vNormal);
-              vec3 V=normalize(uEye-vWorld);
-              if(dot(N,V)<0.0)N=-N;
-              float occ=clamp(vFinish.y/255.0,0.0,1.0);
-              int m=int(vFinish.x+0.5);
-              vec3 base=finishColor(m);
-              float ndl=max(dot(N,uLightDir),0.0);
-              vec3 H=normalize(V+uLightDir);
-              float spec=pow(max(dot(N,H),0.0),48.0)*(m==0?.55:m==5?.9:.18);
-              float sh=shadowFactor(N);
-              vec3 color=base*(uAmbient+uSunColor*ndl*sh)+uSunColor*spec*ndl*sh;
-              color*=mix(.30,1.0,occ);
-              if(m==9)color+=vec3(1.0,.139,.074)*.6;
-              if(m==8)color+=vec3(1.0,.073,.04)*.35;
-              if(m==10)color+=vec3(.35,.45,.6)*.25;
-              float fog=clamp((distance(vWorld,uEye)-uFogStart)/(uFogEnd-uFogStart),0.0,1.0);
-              outColor=vec4(mix(color,uFogColor,fog),1.0);
-            }
-            """;
 }
