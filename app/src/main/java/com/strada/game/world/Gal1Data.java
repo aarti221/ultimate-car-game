@@ -38,8 +38,11 @@ public final class Gal1Data {
     public static final class Block {
         public int spanStart, spanEnd;
         public float[] positions; // world metres
-        public byte[] normals;    // 4 per vertex
+        public byte[] normals;    // 4 per vertex (xyz packed, w = material code)
         public byte[] tint;       // 4 per vertex, unsigned bytes
+        public float[] survey;    // 4 per vertex: raw lateral, station*64, raw height, yaw*16384
+        public float[] rake;      // 2 per vertex: slope*768 (wrapped byte), roll*1536 (wrapped byte)
+        public float[] metres;    // 2 per vertex: atlas int16 pairs
         public int[] indices;
         public int farCount, midCount;
 
@@ -73,6 +76,9 @@ public final class Gal1Data {
             offset += slots * 12;
             double[] frames = sampleBore(block.spanStart, block.spanEnd);
             float[] palette = placePalette(raw, frames, slots);
+            float[][] aux = placeAux(raw, frames, slots);
+            float[] gauge = aux[0];
+            float[] slotRake = aux[1];
 
             block.normals = new byte[n * 4];
             System.arraycopy(bytes, offset, block.normals, 0, n * 4);
@@ -80,9 +86,15 @@ public final class Gal1Data {
             block.tint = new byte[n * 4];
             System.arraycopy(bytes, offset, block.tint, 0, n * 4);
             offset += n * 4;
-            offset += n * 2 * 2; // uv int16 pairs, unused by this port
+            block.metres = new float[n * 2];
+            for (int k = 0; k < n * 2; k++) {
+                block.metres[k] = buf.getShort(offset + k * 2);
+            }
+            offset += n * 2 * 2;
 
             block.positions = new float[n * 3];
+            block.survey = new float[n * 4];
+            block.rake = new float[n * 2];
             int ptr = 0;
             for (int k = 0; k < n; k++) {
                 int id = buf.getShort(offset + k * 2) & 0xffff;
@@ -90,6 +102,9 @@ public final class Gal1Data {
                 block.positions[k * 3] = palette[ptr * 3];
                 block.positions[k * 3 + 1] = palette[ptr * 3 + 1];
                 block.positions[k * 3 + 2] = palette[ptr * 3 + 2];
+                System.arraycopy(gauge, ptr * 4, block.survey, k * 4, 4);
+                block.rake[k * 2] = slotRake[ptr * 2];
+                block.rake[k * 2 + 1] = slotRake[ptr * 2 + 1];
             }
             offset += n * 2;
             block.indices = com.strada.game.graphics.Pnt5Data.unpackIndices(buf, offset, full);
@@ -140,6 +155,29 @@ public final class Gal1Data {
             point[j + 2] = (float) (frames[b + 2] * w + frames[b + 10] * f + l * yawSin);
         }
         return point;
+    }
+
+    /** Per-slot gauge (rawL, round(t*64), rawH, round(yaw*16384)) and rake bytes. */
+    static float[][] placeAux(int[] raw, double[] frames, int slots) {
+        float[] gauge = new float[slots * 4];
+        float[] rake = new float[slots * 2];
+        for (int i = 0; i < slots; i++) {
+            int j = i * 3;
+            double t = raw[j + 1] / 1024.0;
+            int k = (int) Math.floor(t);
+            double f = t - k, w = 1 - f;
+            int b = (k + 16) * 8;
+            double yaw = frames[b + 3] * w + frames[b + 11] * f;
+            double slope = frames[b + 4] * w + frames[b + 12] * f;
+            double roll = frames[b + 5] * w + frames[b + 13] * f;
+            gauge[i * 4] = raw[j];
+            gauge[i * 4 + 1] = Math.round((float) (t * 64));
+            gauge[i * 4 + 2] = raw[j + 2];
+            gauge[i * 4 + 3] = Math.round((float) (yaw * 16384));
+            rake[i * 2] = (byte) Math.round(slope * 768);
+            rake[i * 2 + 1] = (byte) Math.round(roll * 1536);
+        }
+        return new float[][]{gauge, rake};
     }
 
     /** Cumulative delta planes (tunnels.js coordinates). */

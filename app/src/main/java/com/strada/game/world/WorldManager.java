@@ -211,12 +211,25 @@ public final class WorldManager {
         return environment.light.dusk;
     }
 
-    /** Draws the viaducts and tunnel bores near the player. */
+    /** Draws the viaducts near the player. */
     public void drawStructures(ShaderProgram color, float[] viewProjection, float[] eye, double focusD) {
         color.use();
         setWorldUniforms(color, viewProjection, eye);
         bridges.draw(focusD);
-        tunnels.draw(focusD);
+    }
+
+    /** Draws tunnel bores with the enamel atlas material. */
+    public void drawTunnels(float[] viewProjection, float[] eye, double focusD,
+                            float brake, float lamps, double lat, double yaw) {
+        double[] pp = Route.roadPoint(focusD, lat, 0);
+        float[] playerPos = {(float) pp[0], (float) pp[1], (float) pp[2]};
+        double hd = Route.heading(focusD) + yaw;
+        float[] playerDir = {(float) Math.sin(hd), 0f, (float) -Math.cos(hd)};
+        tunnels.shadowVP = lightVP;
+        tunnels.shadowEnabled = shadowEnabled;
+        tunnels.draw(viewProjection, eye, environment.light, focusD, clock,
+                (float) weather.wetness, lamps, brake, playerPos, playerDir,
+                (float) Route.tunnelShade(focusD));
     }
 
     /** Draws the current town's buildings (streamed by focus distance). */
