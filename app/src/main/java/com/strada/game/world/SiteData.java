@@ -114,11 +114,15 @@ public final class SiteData {
 
     public static final class StellaBatch extends SiteMesh {
         public String name;
+        /** Raw int16 atlas UVs (repeatUV = uv / 256 in stella.js). */
+        public short[] uv;
     }
 
     public static final class Stella {
         public float pivotX, pivotY, pivotZ;
         public StellaBatch[] batches;
+        /** 128 x 1024 RG contact-shade / lamp-pool paving texture. */
+        public byte[] paving;
     }
 
     public static Stella parseStella(byte[] bytes) throws IOException {
@@ -147,6 +151,7 @@ public final class SiteData {
             batch.positions = new float[n * 3];
             batch.normals = new byte[n * 3];
             batch.colours = new byte[n * 4];
+            batch.uv = new short[n * 2];
             for (int i = 0; i < n; i++, pos += 18) {
                 batch.positions[i * 3] = buf.getShort(pos) / 256f;
                 batch.positions[i * 3 + 1] = buf.getShort(pos + 4) / 256f;
@@ -154,6 +159,8 @@ public final class SiteData {
                 batch.normals[i * 3] = bytes[pos + 10];
                 batch.normals[i * 3 + 1] = bytes[pos + 12];
                 batch.normals[i * 3 + 2] = (byte) -bytes[pos + 11];
+                batch.uv[i * 2] = buf.getShort(pos + 6);
+                batch.uv[i * 2 + 1] = buf.getShort(pos + 8);
                 batch.colours[i * 4] = bytes[pos + 14];
                 batch.colours[i * 4 + 1] = bytes[pos + 15];
                 batch.colours[i * 4 + 2] = bytes[pos + 16];
@@ -163,6 +170,11 @@ public final class SiteData {
             pos += ni * 2;
             stella.batches[b] = batch;
         }
+        int pavingBytes = 128 * 1024 * 2;
+        if (pos + pavingBytes <= bytes.length) {
+            stella.paving = new byte[pavingBytes];
+            System.arraycopy(bytes, pos, stella.paving, 0, pavingBytes);
+        }
         return stella;
     }
 
@@ -171,6 +183,17 @@ public final class SiteData {
     public static final class Forte extends SiteMesh {
         public float siteX, siteY, siteAngle;
         public int totalIndices;
+        /** Raw profile bytes (xyz normal /127, w finish code). */
+        public byte[] profile;
+        /** Raw finish bytes: rgb pigment, packed day/evening/visibility bits. */
+        public byte[] finish;
+        /** Per-vertex atlas course (int16 pairs, metric * uvScale). */
+        public short[] course;
+        /** LOD tier per vertex: 0 near, 1 mid, 2 far. */
+        public byte[] tier;
+        public int nearCount, midCount, fullCount;
+        /** Clock-hand dial centre and atlas scale from the FOR1 header. */
+        public float dialX, dialY, uvScale;
     }
 
     public static Forte parseForte(byte[] raw) throws IOException {
@@ -196,24 +219,44 @@ public final class SiteData {
         forte.siteX = (float) site[0];
         forte.siteY = (float) site[1];
         forte.siteAngle = (float) site[2];
+        double[] dial = jsonDoubleArray(json, "dial");
+        forte.dialX = (float) dial[0];
+        forte.dialY = (float) dial[1];
+        forte.uvScale = (float) (1.0 / jsonDouble(json, "uvUnits"));
         forte.positions = new float[count * 3];
         for (int i = 0; i < count * 3; i++) {
             forte.positions[i] = (float) (buf.getShort(offset + i * 2) / positionUnits);
         }
         offset += count * 3 * 2;
+        forte.profile = new byte[count * 4];
         forte.normals = new byte[count * 3];
+        System.arraycopy(bytes, offset, forte.profile, 0, count * 4);
         for (int i = 0; i < count; i++) {
-            forte.normals[i * 3] = bytes[offset + i * 4];
-            forte.normals[i * 3 + 1] = bytes[offset + i * 4 + 1];
-            forte.normals[i * 3 + 2] = bytes[offset + i * 4 + 2];
+            forte.normals[i * 3] = forte.profile[i * 4];
+            forte.normals[i * 3 + 1] = forte.profile[i * 4 + 1];
+            forte.normals[i * 3 + 2] = forte.profile[i * 4 + 2];
         }
         offset += count * 4;
+        forte.finish = new byte[count * 4];
         forte.colours = new byte[count * 4];
+        System.arraycopy(bytes, offset, forte.finish, 0, count * 4);
         System.arraycopy(bytes, offset, forte.colours, 0, count * 4);
         offset += count * 4;
-        offset += count * 2 * 2; // course int16 pairs (shader metric data)
+        forte.course = new short[count * 2];
+        for (int i = 0; i < count * 2; i++) forte.course[i] = buf.getShort(offset + i * 2);
+        offset += count * 2 * 2;
         forte.totalIndices = indexCounts[2];
+        forte.nearCount = indexCounts[0];
+        forte.midCount = indexCounts[1];
+        forte.fullCount = indexCounts[2];
         forte.indices = readU16(buf, offset, forte.totalIndices);
+        // Tier from the index prefixes (forte.js: mid range → 1, full → 2).
+        forte.tier = new byte[count];
+        for (int i = indexCounts[0]; i < forte.indices.length; i++) {
+            int v = forte.indices[i];
+            if (v < 0 || v >= count) throw new IOException("Invalid FOR1 index");
+            forte.tier[v] = (byte) (i < indexCounts[1] ? 1 : 2);
+        }
         return forte;
     }
 

@@ -19,6 +19,8 @@ public final class WorldManager {
     public final CrinaleSystem crinale = new CrinaleSystem();
     public final StonesSystem stones = new StonesSystem();
     public final SiteSystem sites = new SiteSystem();
+    public final ForteSystem forte = new ForteSystem();
+    public final StellaSystem stella = new StellaSystem();
     public final CascataSystem cascata = new CascataSystem();
     public final CableSystem cable = new CableSystem();
     public final UnderstorySystem understory = new UnderstorySystem();
@@ -51,6 +53,8 @@ public final class WorldManager {
         crinale.init(assets);
         stones.init(assets);
         sites.init(assets);
+        forte.init(assets);
+        stella.init(assets);
         cascata.init(assets);
         cable.init(assets);
         understory.init(assets);
@@ -128,11 +132,10 @@ public final class WorldManager {
         color.use();
         setWorldUniforms(color, viewProjection, eye);
         stones.draw(focusD);
-        sites.draw(focusD);
     }
 
     /** Opaque waterfall rock face + cable-car line and carriers. */
-    public void drawLandmarks(float[] viewProjection, float[] eye, double focusD) {
+    public void drawLandmarks(float[] viewProjection, float[] view, float[] eye, double focusD) {
         float dusk = dusk();
         cascata.shadowVP = lightVP;
         cascata.shadowEnabled = shadowEnabled;
@@ -143,11 +146,18 @@ public final class WorldManager {
         cable.draw(viewProjection, eye, environment.light, focusD, clock, dusk);
         sites.shadowVP = lightVP;
         sites.shadowEnabled = shadowEnabled;
-        sites.drawRotor(viewProjection, eye, environment.light, focusD, clock);
         sites.drawPorto(viewProjection, eye, environment.light, focusD, clock,
                 dusk, (float) weather.rain);
         sites.drawObservatory(viewProjection, eye, environment.light, focusD, clock,
                 dusk, (float) weather.rain);
+        forte.shadowVP = lightVP;
+        forte.shadowEnabled = shadowEnabled;
+        forte.draw(viewProjection, eye, environment.light, focusD, clock, dusk,
+                (float) weather.rain);
+        stella.shadowVP = lightVP;
+        stella.shadowEnabled = shadowEnabled;
+        stella.draw(viewProjection, view, eye, environment.light, focusD, clock, dusk,
+                (float) weather.rain, (float) weather.wetness);
     }
 
     /** Instanced fern/bramble/willowherb understory around the player. */
@@ -338,6 +348,8 @@ public final class WorldManager {
         villages.drawDepth(depth, lightVp, focusD);
         cascata.drawDepth(depth, lightVp, focusD);
         cable.drawDepth(depth, lightVp, focusD);
+        forte.drawDepth(depth, lightVp, focusD);
+        stella.drawDepth(depth, lightVp, focusD, clock);
     }
 
     public void dispose() {
@@ -355,6 +367,8 @@ public final class WorldManager {
         crinale.dispose();
         stones.dispose();
         sites.dispose();
+        forte.dispose();
+        stella.dispose();
         cascata.dispose();
         cable.dispose();
         understory.dispose();

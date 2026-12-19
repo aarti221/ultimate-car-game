@@ -583,7 +583,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             engine.world.drawVillages(camera.viewProjection(), camera.eye(), p.d);
             engine.world.drawBasin(colorProgram, camera.viewProjection(), camera.eye(), p.d);
             engine.world.drawStones(colorProgram, camera.viewProjection(), camera.eye(), p.d);
-            engine.world.drawLandmarks(camera.viewProjection(), camera.eye(), p.d);
+            engine.world.drawLandmarks(camera.viewProjection(), camera.view(), camera.eye(), p.d);
             engine.world.drawUnderstory(camera.viewProjection(), camera.eye(), p.d);
             engine.world.drawCreek(camera.viewProjection(), camera.eye(), p.d);
             engine.world.drawTrees(camera.viewProjection(), camera.eye(), p.d);

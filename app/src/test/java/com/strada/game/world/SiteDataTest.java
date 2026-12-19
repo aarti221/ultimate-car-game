@@ -41,6 +41,10 @@ public final class SiteDataTest {
         check("stella finite + indices in range", ok);
         check("stella has Rotor batch", rotor);
         check("stella verts > 10000", verts > 10000);
+        check("stella paving 128x1024 RG", stella.paving != null && stella.paving.length == 128 * 1024 * 2);
+        boolean uvOk = true;
+        for (SiteData.StellaBatch b : stella.batches) if (b.uv == null || b.uv.length != b.vertexCount() * 2) uvOk = false;
+        check("stella uv arrays match", uvOk);
         System.out.printf("stella: %d batches, %d verts, pivot=(%.2f, %.2f, %.2f)%n",
                 stella.batches.length, verts, stella.pivotX, stella.pivotY, stella.pivotZ);
 
@@ -48,6 +52,18 @@ public final class SiteDataTest {
         meshChecks("forte", forte, 1000);
         check("forte site finite",
                 Float.isFinite(forte.siteX) && Float.isFinite(forte.siteY) && Float.isFinite(forte.siteAngle));
+        int fv = forte.vertexCount();
+        check("forte profile/finish/course/tier match",
+                forte.profile.length == fv * 4 && forte.finish.length == fv * 4
+                        && forte.course.length == fv * 2 && forte.tier.length == fv);
+        check("forte index tiers ordered",
+                forte.nearCount > 0 && forte.nearCount < forte.midCount
+                        && forte.midCount < forte.fullCount && forte.fullCount == forte.indices.length);
+        boolean tierOk = true;
+        for (byte t : forte.tier) if (t < 0 || t > 2) tierOk = false;
+        check("forte tier values 0..2", tierOk);
+        check("forte dial + uvScale finite",
+                Float.isFinite(forte.dialX) && Float.isFinite(forte.dialY) && forte.uvScale > 0);
         System.out.printf("forte: %d verts, %d indices, site=(%.1f, %.1f) angle=%.3f%n",
                 forte.vertexCount(), forte.indices.length, forte.siteX, forte.siteY, forte.siteAngle);
 
