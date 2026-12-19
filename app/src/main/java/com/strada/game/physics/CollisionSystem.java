@@ -1,6 +1,8 @@
 package com.strada.game.physics;
 
+import com.strada.game.engine.Incident;
 import com.strada.game.vehicle.VehicleData;
+import com.strada.game.vehicle.VehicleDamage;
 import com.strada.game.vehicle.VehicleState;
 import com.strada.game.world.Route;
 
@@ -35,6 +37,21 @@ public final class CollisionSystem {
             s.damage = Math.min(1, Math.max(s.damage, closing * .045));
             s.bodyWear = Math.min(1, s.bodyWear + closing * .004);
             s.hitTimer = Math.max(s.hitTimer, .2);
+            // Critical rail hits (deltaV >= 15) wreck the car: time dilation
+            // and the impact camera engage in free drive; race/trial charge
+            // the original 8 s critical / 1 s barrier penalty (P14).
+            boolean critical = closing >= 15 && !s.wrecked;
+            boolean racing = "race".equals(s.mode) || "trial".equals(s.mode);
+            if (critical) {
+                s.wrecked = true;
+                s.wreckTime = 0;
+                s.incident = Incident.capture(s.l, s.yaw, side * edge, 0,
+                        "drive".equals(s.mode), racing, false, true);
+                VehicleDamage.impact(s, closing, -1);
+            }
+            if (racing && closing >= 1 && !s.wrecked || racing && critical) {
+                s.penalty += critical ? 8 : 1;
+            }
             if (s.event != null && closing > 1.6) {
                 s.event.on("barrier", new double[]{closing, side, s.d, s.l});
             }

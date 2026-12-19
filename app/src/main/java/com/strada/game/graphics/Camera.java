@@ -55,6 +55,41 @@ public final class Camera {
         double height = v[1];
         Route.roadPoint(s.d, s.l, 0, scratch);
         float px = (float) scratch[0], py = (float) scratch[1], pz = (float) scratch[2];
+        // Free-drive impact cutaway (incident.js + orbit.js placement).
+        if (s.wrecked && s.incident instanceof com.strada.game.engine.Incident.Capture) {
+            com.strada.game.engine.Incident.Capture cap =
+                    com.strada.game.engine.Incident.impactView(
+                            (com.strada.game.engine.Incident.Capture) s.incident, s.wreckTime, false, false);
+            double az = cap.azimuth;
+            double cross = Math.sin(az);
+            double reach = cap.radius * Math.cos(cap.pitch);
+            double available = Math.max(.182, 4.023 + s.l * Math.signum(cross));
+            double length = Math.min(reach, available / Math.max(.001, Math.abs(cross)));
+            double lift = cap.radius * Math.sin(cap.pitch);
+            double above = Math.sqrt(Math.max(0, 3.8 * 3.8 - length * length));
+            double station = s.d - length * Math.cos(az);
+            double offset = s.l - length * cross;
+            double roof = Route.ranges(station, Route.TUNNELS, 14) != null ? 4.69 : 9.25;
+            double camHeight = .61 + Math.max(lift, above);
+            Route.roadPoint(station, offset, Math.min(roof, camHeight), scratch);
+            eye[0] = (float) scratch[0];
+            eye[1] = (float) scratch[1];
+            eye[2] = (float) scratch[2];
+            target[0] = px;
+            target[1] = py + (float) cap.height;
+            target[2] = pz;
+            double dx = eye[0] - target[0], dy = eye[1] - target[1], dz = eye[2] - target[2];
+            double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            double scale = cap.radius / Math.max(dist, 2.71);
+            double vertical = Route.clamp(1.42 / aspect, 1, 2.4);
+            double fov = Route.clamp(2 * Math.atan(Math.tan(Math.toRadians(cap.fov) / 2) * scale * vertical) * 180 / Math.PI, 17, 94);
+            Mat4.perspective(projection, (float) Math.toRadians(fov), aspect, NEAR, FAR);
+            initialized = true;
+            Mat4.lookAt(view, eye, target, up);
+            Mat4.multiply(viewProjection, projection, view);
+            return;
+        }
+        setAspect(aspect);
         if (mode == PHOTO_ORBIT) {
             orbitAngle += dt * .3;
             double r = 7.5 + Math.sin(orbitAngle * .37) * 1.5;

@@ -55,6 +55,8 @@ public final class VehicleState {
     public double scrape = 0, grinding = 0, damage = 0, bodyWear = 0, alignment = 0, hitTimer = 0;
     public Object contact = null;
     public boolean wrecked = false;
+    /** Accumulated race/trial time penalties (seconds), drained by GameEngine. */
+    public double penalty = 0;
     public double wreckTime = 0;
     public Object incident = null;
     public double curb = 0, steerDemand = 0, frontSlip = 0, rearSlip = 0, slipRatio = 0;

@@ -8,6 +8,7 @@ import com.strada.game.vehicle.VehicleController;
 import com.strada.game.vehicle.TrafficSystem;
 import com.strada.game.vehicle.VehicleManager;
 import com.strada.game.vehicle.VehicleState;
+import com.strada.game.world.Route;
 import com.strada.game.world.WorldManager;
 
 /**
@@ -73,7 +74,17 @@ public final class GameEngine {
         }
         this.physics.reset(player);
         this.world.update(player.d);
+        player.event = (name, data) -> {
+            if ("barrier".equals(name) && data instanceof double[]) {
+                double[] a = (double[]) data;
+                pendingHitClosing = a[0];
+                pendingHitSide = a[1];
+            }
+        };
     }
+
+    private double pendingHitClosing, pendingHitSide;
+    private boolean wasWrecked;
 
     public void resetRace() {
         raceTime = 0;
@@ -107,6 +118,28 @@ public final class GameEngine {
         player.rain = world.weather.rain;
         player.cover = world.weather.cover;
         physics.step(player, controls, dt);
+        if (player.penalty > 0) {
+            if (race) raceTime += player.penalty;
+            else if (trial) trialTime += player.penalty;
+            player.penalty = 0;
+        }
+        if (pendingHitClosing > 6) {
+            double[] cp = com.strada.game.world.Route.roadPoint(player.d, player.l, .6);
+            world.debris.burst(cp[0], cp[1], cp[2], Route.heading(player.d) + player.yaw,
+                    pendingHitSide, 0, pendingHitClosing * .16, paintColor(player.carId), player.d);
+            pendingHitClosing = 0;
+        }
+        if (player.wrecked && !wasWrecked) {
+            double[] cp = com.strada.game.world.Route.roadPoint(player.d, player.l, .7);
+            double side = player.incident instanceof Incident.Capture
+                    ? ((Incident.Capture) player.incident).side : Math.signum(player.l);
+            double end = player.incident instanceof Incident.Capture
+                    ? ((Incident.Capture) player.incident).end : 0;
+            world.debris.burst(cp[0], cp[1], cp[2], Route.heading(player.d) + player.yaw,
+                    side, end, 1.6, paintColor(player.carId), player.d);
+        }
+        wasWrecked = player.wrecked;
+        world.debris.update(dt);
         if (race) {
             traffic.updateRace(player, dt);
             stepRace(dt);
@@ -224,7 +257,16 @@ public final class GameEngine {
 
     /** Advances the loop and runs due steps. Returns steps run. */
     public int advance(long nowNanos) {
-        return loop.advance(nowNanos, this::update);
+        return loop.advance(nowNanos, this::update,
+                () -> Incident.impactRate(player, trial, race));
+    }
+
+    private static final float[][] PAINTS = {
+            {.384f, .416f, .463f}, {.671f, .118f, .039f}, {.055f, .318f, .282f},
+            {.72f, .68f, .62f}, {.25f, .38f, .58f}, {.55f, .48f, .30f}};
+
+    private static float[] paintColor(int carId) {
+        return PAINTS[Math.max(0, Math.min(PAINTS.length - 1, carId))];
     }
 
     public void restart() {

@@ -25,6 +25,7 @@ public final class WorldManager {
     public final CreekSystem creek = new CreekSystem();
     public final LeavesSystem leaves = new LeavesSystem();
     public final ContactTrailsSystem trails = new ContactTrailsSystem();
+    public final DebrisSystem debris = new DebrisSystem();
     /** Shadow camera matrix + availability, set by the renderer each frame. */
     public float[] lightVP;
     public boolean shadowEnabled;
@@ -55,6 +56,7 @@ public final class WorldManager {
         creek.init(assets);
         leaves.init();
         trails.init(assets);
+        debris.init();
     }
 
     public void update(double playerD, double heading, double vel, double dt) {
@@ -165,6 +167,13 @@ public final class WorldManager {
         leaves.draw(viewProjection, eye, playerPos, playerDir, environment.light,
                 time, focusD, lat, vel, wetCar, weather.rain, wrecked,
                 brake, lamps, dusk(), (float) weather.wetness);
+    }
+
+    /** Impact debris chips (own instanced program). */
+    public void drawDebris(float[] viewProjection, float[] eye) {
+        debris.shadowVP = lightVP;
+        debris.shadowEnabled = shadowEnabled;
+        debris.draw(viewProjection, eye, environment.light);
     }
 
     /** Blended waterfall veils + the haul rope (own blend state). */
@@ -293,5 +302,6 @@ public final class WorldManager {
         creek.dispose();
         leaves.dispose();
         trails.dispose();
+        debris.dispose();
     }
 }

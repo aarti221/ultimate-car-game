@@ -51,7 +51,9 @@ javac -d "$OUT" \
   app/src/main/java/com/strada/game/world/PassData.java \
   app/src/test/java/com/strada/game/world/PassDataTest.java \
   app/src/main/java/com/strada/game/world/LeafBladeData.java \
-  app/src/test/java/com/strada/game/world/LeafBladeDataTest.java
+  app/src/test/java/com/strada/game/world/LeafBladeDataTest.java \
+  app/src/main/java/com/strada/game/engine/Incident.java \
+  app/src/test/java/com/strada/game/engine/IncidentTest.java
 
 echo "== Route =="
 java -cp "$OUT" com.strada.game.world.RouteGoldenTest
@@ -91,3 +93,6 @@ java -cp "$OUT" com.strada.game.world.PassDataTest
 
 echo "== Leaf blade data =="
 java -cp "$OUT" com.strada.game.world.LeafBladeDataTest
+
+echo "== Incident =="
+java -cp "$OUT" com.strada.game.engine.IncidentTest

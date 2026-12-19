@@ -82,7 +82,7 @@ Reference: `strada-source/Strada-main/`.
 | C2 | Look left/right/back | `glance.js` | same | NOT STARTED |
 | C3 | Camera shake & speed effects | `chassis.js :: shake` | same | NOT STARTED |
 | C4 | Photo mode (7 cameras, orbit, zoom, aperture, focus, save PNG) | `photo-views.js`, `lens.js` | `Camera.java` orbit + `GlesRenderer` capture | IN PROGRESS | Simplified: orbit camera around the car with simulation frozen, tap to save a JPEG still to the gallery (DCIM/Strada). Seven lenses, aperture/focus and PNG export not ported |
-| C5 | Crash slow-motion camera | `incident.js` | same | NOT STARTED |
+| C5 | Crash slow-motion camera | `incident.js` | `Incident.java` + `Camera.java` | IN PROGRESS | Time dilation (0.302 easing to 1 over the 4.8 s repair, free drive only) and the eased orbit impact cutaway ported and JVM-tested; capture triggers on critical barrier hits (deltaV>=15) until the SAT solver lands. Device verification pending |
 
 ## Game modes & systems
 

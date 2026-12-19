@@ -17,6 +17,11 @@ public final class GameLoop {
 
     /** Advances the simulation; returns how many fixed steps ran. */
     public int advance(long nowNanos, Step step) {
+        return advance(nowNanos, step, () -> 1.0);
+    }
+
+    /** Advances with a time-scale (incident slow-motion dilates the accumulator). */
+    public int advance(long nowNanos, Step step, java.util.function.DoubleSupplier timeScale) {
         if (last < 0) {
             last = nowNanos;
             return 0;
@@ -25,7 +30,7 @@ public final class GameLoop {
         last = nowNanos;
         if (frame < 0) frame = 0;
         if (frame > MAX_FRAME) frame = MAX_FRAME;
-        accumulator += frame;
+        accumulator += frame * Math.max(0, timeScale.getAsDouble());
         int steps = 0;
         while (accumulator >= TICK && steps < MAX_STEPS) {
             step.step(TICK);

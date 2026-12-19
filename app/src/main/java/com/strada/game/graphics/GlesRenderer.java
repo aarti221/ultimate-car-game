@@ -581,6 +581,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         drawSmoke(p);
         engine.world.drawWaterFX(camera.viewProjection(), camera.eye(), p.d);
         drawContactTrails(p);
+        engine.world.drawDebris(camera.viewProjection(), camera.eye());
         if (shadowReady) {
             GLES30.glActiveTexture(GLES30.GL_TEXTURE2);
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0);

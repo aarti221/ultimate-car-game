@@ -8,7 +8,7 @@ import com.strada.game.vehicle.VehicleState;
  * that the physics already consumes (body wear, engine damage, tyre damage).
  */
 public final class VehicleDamage {
-    public void impact(VehicleState s, double deltaV, int wheel) {
+    public static void impact(VehicleState s, double deltaV, int wheel) {
         double severity = Math.min(1, Math.max(0, (deltaV - 1.65) / 17.8));
         s.bodyWear = Math.min(1, s.bodyWear + (1 - s.bodyWear) * severity * .65);
         if (deltaV > 12) s.engineDamage = Math.min(1, s.engineDamage + (deltaV - 12) * .03);
