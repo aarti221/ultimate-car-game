@@ -38,7 +38,7 @@ public final class WorldManager {
     public void init(android.content.res.AssetManager assets) {
         road.init(assets);
         terrain.init();
-        environment.init();
+        environment.init(assets);
         rain.init();
         trees.init(assets);
         lamps.init();
@@ -206,8 +206,7 @@ public final class WorldManager {
      * from the sun's elevation (1 at horizon, 0 above ~10 degrees).
      */
     private float dusk() {
-        float y = environment.light.sunDir[1];
-        return Math.max(0f, Math.min(1f, (0.10f - y) / 0.16f));
+        return environment.light.dusk;
     }
 
     /** Draws the viaducts and tunnel bores near the player. */

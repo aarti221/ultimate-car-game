@@ -251,7 +251,11 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         }
         createShadowTarget();
         engine.world.init(context.getAssets());
-        engine.world.environment.setStyle(1);
+        try {
+            engine.world.environment.setStyle(new com.strada.game.save.SettingsManager(context).sky());
+        } catch (RuntimeException ignored) {
+            engine.world.environment.setStyle(1);
+        }
         loadCar(engine.player().carId);
     }
 
@@ -558,7 +562,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT | GLES30.GL_DEPTH_BUFFER_BIT);
         if (colorProgram != null) {
             GLES30.glDisable(GLES30.GL_DEPTH_TEST);
-            engine.world.environment.drawSky(colorProgram, identity);
+            engine.world.environment.drawSky(camera.view(), camera.projection(), camera.eye(), engine.world.clock);
             GLES30.glEnable(GLES30.GL_DEPTH_TEST);
             engine.world.drawRoad(camera.viewProjection(), camera.eye(), p.d,
                     engine.world.clock, (float) engine.world.weather.wetness,

@@ -30,6 +30,8 @@ public final class LightingSystem {
     public final float[] ambient = new float[3];
     public final float[] fogColor = new float[3];
     public float fogStart, fogEnd;
+    /** Sky-shader uniforms from the original LightRig. */
+    public float dusk, rainCloud, seaGate, rangeShift;
 
     private int baseStyle = AFTERNOON;
 
@@ -45,33 +47,51 @@ public final class LightingSystem {
      * route, {@code rain}/{@code cover}/{@code tunnel} are 0..1 weather terms.
      */
     public void apply(double progress, double rain, double cover, double tunnel) {
-        double t = baseStyle == AFTERNOON ? smooth(.45, .98, progress) : 0;
-        int a = baseStyle;
-        int b = baseStyle == AFTERNOON ? SUNSET : baseStyle;
+        // Exact LightRig.update (light.js): style blend a, fixed azimuth,
+        // elevation mix, cover greying. Progress is route fraction.
+        double d = progress * 24000;
+        double a = baseStyle == SUNSET ? 1 : baseStyle == JOURNEY ? smooth(12500, 23500, d) : 0;
+        double az = -.536;
+        double h = lerp(.206, .062, a);
+        sunDir[0] = (float) (Math.sin(az) * Math.cos(h));
+        sunDir[1] = (float) Math.sin(h);
+        sunDir[2] = (float) (-Math.cos(az) * Math.cos(h));
+        dusk = (float) a;
+        rainCloud = (float) clamp01(cover + rain * .25);
+        seaGate = (float) smooth(17260, 20620, d);
+        rangeShift = (float) (d * .000079);
 
-        mix3(sunDir, SUN_DIR[a], SUN_DIR[b], t);
-        mix3(sunColor, SUN_COLOR[a], SUN_COLOR[b], t);
-        mix3(ambient, AMBIENT[a], AMBIENT[b], t);
-        mix3(fogColor, FOG_COLOR[a], FOG_COLOR[b], t);
-        fogStart = (float) lerp(FOG_START[a], FOG_START[b], t);
-        fogEnd = (float) lerp(FOG_END[a], FOG_END[b], t);
-        normalize(sunDir);
+        sunColor[0] = (float) lerp(1.09, 1.22, a);
+        sunColor[1] = (float) lerp(.94, .639, a);
+        sunColor[2] = (float) lerp(.71, .32, a);
+        ambient[0] = (float) lerp(.465, .378, a);
+        ambient[1] = (float) lerp(.495, .341, a);
+        ambient[2] = (float) lerp(.547, .39, a);
+        fogColor[0] = (float) lerp(.728, .803, a);
+        fogColor[1] = (float) lerp(.805, .623, a);
+        fogColor[2] = (float) lerp(.871, .571, a);
 
-        double sunScale = (1 - .5 * cover) * (1 - .3 * rain) * (1 - .85 * tunnel);
-        scale3(sunColor, (float) sunScale);
-
-        double greyMix = clamp01(cover * .7 + rain * .25);
-        for (int i = 0; i < 3; i++) {
-            ambient[i] = (float) lerp(ambient[i], .3f + i * .015f, greyMix);
-            fogColor[i] = (float) lerp(fogColor[i], .45f, clamp01(rain * .5 + cover * .3));
+        double cov = rainCloud;
+        if (cov > 0) {
+            scale3(sunColor, (float) (1 - .933 * cov));
+            ambient[0] = (float) lerp(ambient[0], .489 - a * .079, cov);
+            ambient[1] = (float) lerp(ambient[1], .541 - a * .131, cov);
+            ambient[2] = (float) lerp(ambient[2], .593 - a * .151, cov);
+            fogColor[0] = (float) lerp(fogColor[0], .566 - a * .107, cov);
+            fogColor[1] = (float) lerp(fogColor[1], .625 - a * .159, cov);
+            fogColor[2] = (float) lerp(fogColor[2], .675 - a * .171, cov);
         }
-        double ambScale = (1 - .25 * rain) * (1 - .3 * tunnel);
-        scale3(ambient, (float) ambScale);
+        // Tunnel dimming approximates the original per-shader `under`
+        // factors (ambient mix + surfaceLight attenuation).
+        scale3(sunColor, (float) (1 - .85 * tunnel));
+        scale3(ambient, (float) (1 - .3 * tunnel));
 
-        fogStart *= (float) (1 - .35 * rain);
-        fogEnd *= (float) ((1 - .5 * rain) * (1 - .25 * cover));
-        if (fogEnd < 250) fogEnd = 250;
-        if (fogStart > fogEnd * .6f) fogStart = fogEnd * .6f;
+        // Linear fog range derived from the original exponential aerial
+        // thickness (thick = .00082 + forest*.00197 + rainCloud*.00581).
+        double thick = .00082 + .00197 * com.strada.game.world.Route.blend(d, com.strada.game.world.Route.FORESTS, 76)
+                + cov * .00581;
+        fogEnd = (float) Math.max(250, Math.min(3200, 2.2 / thick));
+        fogStart = fogEnd * .15f;
     }
 
     private static double smooth(double a, double b, double x) {
