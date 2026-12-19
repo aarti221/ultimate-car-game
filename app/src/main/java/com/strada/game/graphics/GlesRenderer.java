@@ -560,7 +560,11 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             GLES30.glDisable(GLES30.GL_DEPTH_TEST);
             engine.world.environment.drawSky(colorProgram, identity);
             GLES30.glEnable(GLES30.GL_DEPTH_TEST);
-            engine.world.drawRoad(colorProgram, camera.viewProjection(), camera.eye());
+            engine.world.drawRoad(camera.viewProjection(), camera.eye(), p.d,
+                    engine.world.clock, (float) engine.world.weather.wetness,
+                    (float) engine.world.weather.rain, (float) Route.tunnelShade(p.d),
+                    (engine.trial || engine.race) ? 1f : 0f,
+                    (float) p.brakeLight, (float) p.lamps, p.l, (float) p.yaw);
             if (terrainProgram != null && groundTexture != 0 && rockTexture != 0) {
                 engine.world.drawTerrain(terrainProgram, camera.viewProjection(), camera.eye(),
                         groundTexture, rockTexture, slateTexture, terrainChipTexture, boscoTex, p.d, true);

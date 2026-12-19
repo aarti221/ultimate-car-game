@@ -36,7 +36,7 @@ public final class WorldManager {
     public float proj11 = 1f;
 
     public void init(android.content.res.AssetManager assets) {
-        road.init();
+        road.init(assets);
         terrain.init();
         environment.init();
         rain.init();
@@ -233,11 +233,18 @@ public final class WorldManager {
         rain.draw();
     }
 
-    /** Draws the road ribbon with the untextured world (vertex colour) program. */
-    public void drawRoad(ShaderProgram color, float[] viewProjection, float[] eye) {
-        color.use();
-        setWorldUniforms(color, viewProjection, eye);
-        road.draw();
+    /** Draws the road ribbon with its surface program. */
+    public void drawRoad(float[] viewProjection, float[] eye, double focusD, float clock,
+                         float damp, float rain, float under, float timedRun,
+                         float brake, float lamps, double lat, double yaw) {
+        double[] pp = Route.roadPoint(focusD, lat, 0);
+        float[] playerPos = {(float) pp[0], (float) pp[1], (float) pp[2]};
+        double hd = Route.heading(focusD) + yaw;
+        float[] playerDir = {(float) Math.sin(hd), 0f, (float) -Math.cos(hd)};
+        road.shadowVP = lightVP;
+        road.shadowEnabled = shadowEnabled;
+        road.draw(viewProjection, eye, environment.light, focusD, clock, damp, rain,
+                under, timedRun, brake, lamps, playerPos, playerDir, (float) focusD);
     }
 
     /**
