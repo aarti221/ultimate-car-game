@@ -4,6 +4,7 @@ import android.content.res.AssetManager;
 import android.util.Log;
 
 import com.strada.game.graphics.CliffShader;
+import com.strada.game.graphics.Frustum;
 import com.strada.game.graphics.LightingSystem;
 import com.strada.game.graphics.Mat4;
 import com.strada.game.graphics.Mesh;
@@ -80,6 +81,8 @@ public final class RockSystem {
     private int lastCenter = Integer.MIN_VALUE;
     private double lastFocus = Double.NaN;
     private long revision;
+    private final float[] cullVp = new float[16];
+    private boolean cullVpValid;
 
     /** Shadow camera + shared bosco array texture, set by WorldManager. */
     public float[] shadowVP;
@@ -167,7 +170,7 @@ public final class RockSystem {
         if (!ready || program == null || boscoTexture == 0) return;
         double[] pp = Route.roadPoint(focusD, 0, 0);
         float[] playerPos = {(float) pp[0], (float) pp[1], (float) pp[2]};
-        updateInstances(focusD, playerPos);
+        updateInstances(focusD, playerPos, viewProjection);
         program.use();
         program.setMatrix4("uMVP", viewProjection);
         program.setVec3("uPlayerPos", playerPos[0], playerPos[1], playerPos[2]);
@@ -218,7 +221,7 @@ public final class RockSystem {
         if (!ready || depthProgram == null) return;
         double[] pp = Route.roadPoint(focusD, 0, 0);
         float[] playerPos = {(float) pp[0], (float) pp[1], (float) pp[2]};
-        updateInstances(focusD, playerPos);
+        updateInstances(focusD, playerPos, lightVp);
         depthProgram.use();
         depthProgram.setMatrix4("uLightVP", lightVp);
         for (int s = 0; s < SPECIES; s++) {
@@ -241,11 +244,17 @@ public final class RockSystem {
         android.opengl.GLES30.glActiveTexture(android.opengl.GLES30.GL_TEXTURE0);
     }
 
-    private void updateInstances(double focusD, float[] playerPos) {
+    private void updateInstances(double focusD, float[] playerPos, float[] viewProjection) {
         int center = (int) Math.floor(focusD / Route.CHUNK);
-        if (center == lastCenter && Math.abs(focusD - lastFocus) < 5.5) return;
+        boolean vpChanged = viewProjection != null
+                && (!cullVpValid || Frustum.changed(cullVp, viewProjection));
+        if (center == lastCenter && Math.abs(focusD - lastFocus) < 5.5 && !vpChanged) return;
         lastCenter = center;
         lastFocus = focusD;
+        if (viewProjection != null) {
+            System.arraycopy(viewProjection, 0, cullVp, 0, 16);
+            cullVpValid = true;
+        }
         revision++;
         for (int s = 0; s < SPECIES; s++) instCount[s] = 0;
         double eyeX = playerPos[0], eyeZ = playerPos[2];
@@ -265,6 +274,8 @@ public final class RockSystem {
                 } else {
                     if (range > SCREE_SPAN + 9 || depth < -14) continue;
                 }
+                if (viewProjection != null && !Frustum.visible(viewProjection,
+                        cp.mat[base + 12], cp.mat[base + 13], cp.mat[base + 14], 15)) continue;
                 int n = instCount[s];
                 if (n >= MAX_INSTANCES) continue;
                 System.arraycopy(cp.mat, base, instMat[s], n * 16, 16);
@@ -315,7 +326,7 @@ public final class RockSystem {
         if (!ready) return;
         double[] pp = Route.roadPoint(focusD, 0, 0);
         float[] playerPos = {(float) pp[0], (float) pp[1], (float) pp[2]};
-        updateInstances(focusD, playerPos);
+        updateInstances(focusD, playerPos, null);
     }
 
     // ------------------------------------------------------------- placement

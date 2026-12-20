@@ -2,6 +2,7 @@ package com.strada.game.world;
 
 import android.util.Log;
 
+import com.strada.game.graphics.Frustum;
 import com.strada.game.graphics.LightingSystem;
 import com.strada.game.graphics.Mesh;
 import com.strada.game.graphics.ShaderCommon;
@@ -246,9 +247,12 @@ public final class DebrisSystem {
 
     public void draw(float[] vp, float[] eye, LightingSystem light) {
         if (!ready || mesh == null || particles.isEmpty()) return;
-        int n = Math.min(CAP, particles.size());
-        for (int i = 0; i < n; i++) {
+        int total = Math.min(CAP, particles.size());
+        int n = 0;
+        for (int i = 0; i < total; i++) {
             Particle p = particles.get(i);
+            double reach = Math.max(p.width, p.length) + 1;
+            if (!Frustum.visible(vp, p.px, p.py, p.pz, reach)) continue;
             float fade = p.settled ? 1f : (float) Math.max(.25, 1 - p.age / p.life * .6);
             float[] m = new float[16];
             double x = p.qx, y = p.qy, z = p.qz, w = p.qw;
@@ -265,11 +269,13 @@ public final class DebrisSystem {
             m[13] = (float) p.py;
             m[14] = (float) p.pz;
             m[15] = 1;
-            System.arraycopy(m, 0, stagingMat, i * 16, 16);
-            stagingColor[i * 3] = p.r * fade;
-            stagingColor[i * 3 + 1] = p.g * fade;
-            stagingColor[i * 3 + 2] = p.b * fade;
+            System.arraycopy(m, 0, stagingMat, n * 16, 16);
+            stagingColor[n * 3] = p.r * fade;
+            stagingColor[n * 3 + 1] = p.g * fade;
+            stagingColor[n * 3 + 2] = p.b * fade;
+            n++;
         }
+        if (n <= 0) return;
         mesh.uploadInstances(stagingMat, n);
         mesh.uploadInstanceColors(stagingColor, n);
         program.use();

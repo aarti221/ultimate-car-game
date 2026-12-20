@@ -3,6 +3,7 @@ package com.strada.game.world;
 import android.opengl.GLES30;
 import android.util.Log;
 
+import com.strada.game.graphics.Frustum;
 import com.strada.game.graphics.LightingSystem;
 import com.strada.game.graphics.Mat4;
 import com.strada.game.graphics.Mesh;
@@ -54,6 +55,7 @@ public final class LeavesSystem {
     private final float[] stagingMat = new float[CAPACITY * 16];
     private final float[] stagingPigment = new float[CAPACITY * 4];
     private int instCount;
+    private float[] cullVp;
 
     private static final class Stream {
         int seed;
@@ -165,7 +167,7 @@ public final class LeavesSystem {
                      double wetCar, double rain, boolean wrecked,
                      float brake, float lamps, float dusk, float damp) {
         if (!ready || mesh == null) return;
-        update(time, d, lat, vel, wetCar, rain, wrecked, eye);
+        update(time, d, lat, vel, wetCar, rain, wrecked, eye, vp);
         if (instCount <= 0) return;
         mesh.uploadInstances(stagingMat, instCount);
         mesh.uploadInstanceVec4(stagingPigment, instCount);
@@ -209,7 +211,8 @@ public final class LeavesSystem {
     }
 
     private void update(double t, double d, double lat, double vel, double wetCar,
-                        double rain, boolean wrecked, float[] cam) {
+                        double rain, boolean wrecked, float[] cam, float[] vp) {
+        cullVp = vp;
         if (t < time || Math.abs(last - d) > 13) reset();
         instCount = 0;
         double station = d;
@@ -272,6 +275,7 @@ public final class LeavesSystem {
 
     private void place(AirItem q, float[] m, double rest) {
         if (instCount >= CAPACITY) return;
+        if (cullVp != null && !Frustum.visible(cullVp, m[12], m[13], m[14], 1.5)) return;
         float[] c = COLORS[q.tone];
         System.arraycopy(m, 0, stagingMat, instCount * 16, 16);
         int o = instCount * 4;
@@ -284,6 +288,7 @@ public final class LeavesSystem {
 
     private void place(LitterItem q, float[] m, double rest) {
         if (instCount >= CAPACITY) return;
+        if (cullVp != null && !Frustum.visible(cullVp, m[12], m[13], m[14], 1.5)) return;
         float[] c = COLORS[q.tone];
         System.arraycopy(m, 0, stagingMat, instCount * 16, 16);
         int o = instCount * 4;
@@ -336,7 +341,7 @@ public final class LeavesSystem {
         Mat4.rotateX(spin, (float) (1.15 * Math.sin(phase * 13.8) * spread));
         Mat4.rotateZ(spin, (float) (spread * Math.cos(phase * 9.67)));
         float[] m = Mat4.identity();
-        Mat4.multiply(m, spin, slope);
+        Mat4.multiply(m, slope, spin);
         double size = scaleMul * q.size;
         Mat4.scale(m, (float) (size * LeafBladeData.BLADE_WIDTHS[q.kind]),
                 (float) (size * (q.curl + (1 - q.curl) * spread)), (float) size);

@@ -111,7 +111,7 @@ public final class ForteSystem {
         double minutes = (clock / 60.0 + 120 * dusk) % 720;
         double angle = Math.PI * minutes / 360;
         float[] mvp = new float[16];
-        Mat4.multiply(mvp, model, vp);
+        Mat4.multiply(mvp, vp, model);
         program.use();
         program.setMatrix4("uMVP", mvp);
         program.setMatrix4("uModel", model);
@@ -151,7 +151,7 @@ public final class ForteSystem {
         if (!ready || mesh == null) return;
         if (focusD < 1688 || focusD > 4992) return;
         float[] mvp = new float[16];
-        Mat4.multiply(mvp, model, lightVp);
+        Mat4.multiply(mvp, lightVp, model);
         depth.setMatrix4("uLightVP", mvp);
         mesh.drawRange(fullCount);
         depth.setMatrix4("uLightVP", lightVp);

@@ -130,7 +130,7 @@ public final class SprigsSystem {
                      LightingSystem light, double focusD, float clock, float damp,
                      TreeSystem trees, boolean omni) {
         if (!ready || program == null || meshes[0] == null) return;
-        trees.refreshHosts(focusD);
+        trees.refreshHosts(focusD, viewProjection);
         update(trees, focusD, omni);
         if (counts[0] <= 0 && counts[1] <= 0) return;
         program.use();
@@ -231,7 +231,7 @@ public final class SprigsSystem {
             float[] out = matrices[i];
             for (int j = 0; j < count; j++) {
                 Candidate c = list.get(j);
-                Mat4.multiply(assembly, c.tip.local, c.frame.e);
+                Mat4.multiply(assembly, c.frame.e, c.tip.local);
                 // The last ranks shrink into the parent spray. This avoids
                 // branches snapping in at full length when a dense grove fills
                 // the pool.

@@ -79,6 +79,8 @@ public final class TreeSystem {
     private int postCount;
     private int lastCenter = Integer.MIN_VALUE;
     private double lastFocus = Double.NaN;
+    private final float[] cullVp = new float[16];
+    private boolean cullVpValid;
     private long revision;
 
     private static final class ChunkTrees {
@@ -255,10 +257,15 @@ public final class TreeSystem {
      * SprigsSystem to read the same host transforms as the drawn trees.
      */
     public void refreshHosts(double focusD) {
+        refreshHosts(focusD, null);
+    }
+
+    /** Host refresh with the camera clip matrix, so host lists match the draw. */
+    public void refreshHosts(double focusD, float[] viewProjection) {
         if (!ready) return;
         double[] pp = Route.roadPoint(focusD, 0, 0);
         float[] pos = {(float) pp[0], (float) pp[1], (float) pp[2]};
-        updateInstances(focusD, pos, null);
+        updateInstances(focusD, pos, viewProjection);
     }
 
     /** Monotonic counter incremented whenever the detailed host lists change. */
@@ -284,9 +291,15 @@ public final class TreeSystem {
 
     private void updateInstances(double focusD, float[] playerPos, float[] viewProjection) {
         int center = (int) Math.floor(focusD / Route.CHUNK);
-        if (center == lastCenter && Math.abs(focusD - lastFocus) < 5.5) return;
+        boolean vpChanged = viewProjection != null
+                && (!cullVpValid || Frustum.changed(cullVp, viewProjection));
+        if (center == lastCenter && Math.abs(focusD - lastFocus) < 5.5 && !vpChanged) return;
         lastCenter = center;
         lastFocus = focusD;
+        if (viewProjection != null) {
+            System.arraycopy(viewProjection, 0, cullVp, 0, 16);
+            cullVpValid = true;
+        }
         revision++;
         detCount[0] = detCount[1] = detCount[2] = detCount[3] = detCount[4] = 0;
         postCount = 0;
@@ -303,7 +316,7 @@ public final class TreeSystem {
                 if (dx * fx + dz * fz < -38) continue;
                 if (dx * dx + dz * dz > 77 * 77) continue;
                 if (viewProjection != null && !Frustum.visible(viewProjection,
-                        cp.detMat[base + 12], cp.detMat[base + 13], cp.detMat[base + 14])) continue;
+                        cp.detMat[base + 12], cp.detMat[base + 13], cp.detMat[base + 14], 25)) continue;
                 if (detCount[id] >= DET_MAX) continue;
                 System.arraycopy(cp.detMat, base, detMat[id], detCount[id] * 16, 16);
                 System.arraycopy(cp.detColor, pi * 3, detColor[id], detCount[id] * 3, 3);
@@ -321,7 +334,7 @@ public final class TreeSystem {
                 double dz = cp.postMat[base + 14] - eyeZ;
                 if (dx * dx + dz * dz > (FOREST + 11) * (FOREST + 11)) continue;
                 if (viewProjection != null && !Frustum.visible(viewProjection,
-                        cp.postMat[base + 12], cp.postMat[base + 13], cp.postMat[base + 14])) continue;
+                        cp.postMat[base + 12], cp.postMat[base + 13], cp.postMat[base + 14], 40)) continue;
                 if (postCount >= POST_MAX) continue;
                 System.arraycopy(cp.postMat, base, postMat, postCount * 16, 16);
                 System.arraycopy(cp.postColor, pi * 3, postColor, postCount * 3, 3);

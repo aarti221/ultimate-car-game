@@ -324,7 +324,7 @@ public final class CockpitSystem {
     private void setCommon(ShaderProgram p, float[] model, float[] vp, float[] eye, LightingSystem light) {
         p.setMatrix4("uModel", model);
         float[] mvp = new float[16];
-        Mat4.multiply(mvp, model, vp);
+        Mat4.multiply(mvp, vp, model);
         p.setMatrix4("uMVP", mvp);
         p.setVec3("uLightDir", light.sunDir[0], light.sunDir[1], light.sunDir[2]);
         p.setVec3("uSunColor", light.sunColor[0], light.sunColor[1], light.sunColor[2]);

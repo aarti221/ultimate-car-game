@@ -67,6 +67,8 @@ public final class UnderstorySystem {
     private int lastChunk = Integer.MIN_VALUE;
     private double lastEyeX, lastEyeZ;
     private boolean hasEye;
+    private final float[] cullVp = new float[16];
+    private boolean cullVpValid;
 
     /** Sign sight-lane pockets, rebuilt from this port's sign sites. */
     private float[][] pockets;
@@ -193,11 +195,17 @@ public final class UnderstorySystem {
         int center = (int) Math.floor(focusD / Route.CHUNK);
         double dxEye = playerPos[0] - lastEyeX, dzEye = playerPos[2] - lastEyeZ;
         boolean moved = hasEye && dxEye * dxEye + dzEye * dzEye > 8.41;
-        if (center == lastChunk && hasEye && !moved) return;
+        boolean vpChanged = viewProjection != null
+                && (!cullVpValid || Frustum.changed(cullVp, viewProjection));
+        if (center == lastChunk && hasEye && !moved && !vpChanged) return;
         lastChunk = center;
         lastEyeX = playerPos[0];
         lastEyeZ = playerPos[2];
         hasEye = true;
+        if (viewProjection != null) {
+            System.arraycopy(viewProjection, 0, cullVp, 0, 16);
+            cullVpValid = true;
+        }
 
         counts[0] = counts[1] = counts[2] = 0;
         double a = Route.heading(focusD), fx = Math.sin(a), fz = -Math.cos(a);
@@ -216,7 +224,7 @@ public final class UnderstorySystem {
                 double range = end + 2.92;
                 if (dx * dx + dz * dz > range * range) continue;
                 if (viewProjection != null && !Frustum.visible(viewProjection,
-                        cp.flat[base + 12], cp.flat[base + 13], cp.flat[base + 14])) continue;
+                        cp.flat[base + 12], cp.flat[base + 13], cp.flat[base + 14], 5)) continue;
                 if (counts[id] >= MAXIMUM) continue;
                 double rank = cp.flat[base + 12] * .621 + cp.flat[base + 14] * .421;
                 double weight = Route.clamp((1 - (rank - Math.floor(rank)) * .38 - .423) * 8, 0, 1);
