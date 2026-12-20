@@ -2,7 +2,10 @@ package com.strada.game.ui
 
 import android.content.Context
 import android.opengl.GLSurfaceView
+import android.os.Build
 import android.util.Log
+import android.view.View
+import android.view.WindowInsets
 import android.widget.FrameLayout
 import com.strada.game.audio.AudioEngine
 import com.strada.game.engine.GameConfig
@@ -31,6 +34,10 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
     private lateinit var photoTapView: android.view.View
     private var photoMode = false
     private val sensor = SensorController(context, input)
+    /** GL buffer scale from the quality setting (Low/Medium render smaller). */
+    private val renderScale = when (config.quality) { 0 -> 0.55f; 2 -> 1.0f; else -> 0.8f }
+    private var fixedW = 0
+    private var fixedH = 0
 
     init {
         touch.leftPedals = config.leftPedals
@@ -42,15 +49,9 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
         })
         engine.journey.begin(engine.player())
         if (config.carId != engine.player().carId) engine.selectCar(config.carId)
-        // Quality now drives the GL surface resolution (Low/Medium/High).
-        val scale = when (config.quality) { 0 -> 0.55f; 2 -> 1.0f; else -> 0.8f }
-        if (scale < 1.0f) {
-            val m = context.resources.displayMetrics
-            glView.holder.setFixedSize(
-                (m.widthPixels * scale).toInt().coerceAtLeast(320),
-                (m.heightPixels * scale).toInt().coerceAtLeast(180)
-            )
-        }
+        // Quality drives the GL surface resolution (Low/Medium/High).
+        // The fixed size is applied in onSizeChanged from the real view
+        // size, so split-screen, foldables and rotated cutouts stay exact.
         // Vulkan frame rendering is not wired yet (see VulkanRenderer docs):
         // surface creation always uses GLES 3.0, and a Vulkan preference only
         // records intent + probe result. Never let probing break startup.
@@ -68,6 +69,8 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
         addView(glView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(hud, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(touch, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        keepOutOfCutout(hud)
+        keepOutOfCutout(touch)
         pauseMenu = PauseMenu(context, ::resume, ::restart, ::quit,
             onCamera = ::cycleCamera, onPhoto = ::enterPhoto,
             onMusic = { audio.toggleMusic() }, onMute = { audio.setMuted(!audio.muted()) },
@@ -78,6 +81,7 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
                 if (activity != null) SettingsScreen.show(activity, SettingsManager(context))
             })
         addView(pauseMenu, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        keepOutOfCutout(pauseMenu)
         // Transparent tap catcher used only in photo mode (tap = shoot).
         photoTapView = android.view.View(context).apply {
             visibility = android.view.View.GONE
@@ -89,6 +93,42 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
         addView(loader, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         loader.start()
         renderer.onFirstFrame = Runnable { loader.post { loader.dismiss() } }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (renderScale >= 1f || w <= 0 || h <= 0) return
+        val targetW = (w * renderScale).toInt().coerceAtLeast(320)
+        val targetH = (h * renderScale).toInt().coerceAtLeast(180)
+        if (targetW == fixedW && targetH == fixedH) return
+        fixedW = targetW
+        fixedH = targetH
+        glView.holder.setFixedSize(targetW, targetH)
+    }
+
+    /**
+     * Keeps an overlay's content out of display cutouts (notch, punch-hole)
+     * in any landscape direction by shrinking it to the safe area. The GL
+     * surface itself stays full-bleed.
+     */
+    private fun keepOutOfCutout(view: View) {
+        view.setOnApplyWindowInsetsListener { v, insets ->
+            val cut = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) insets.displayCutout else null
+            val lp = v.layoutParams as? LayoutParams
+            if (lp != null) {
+                val l = cut?.safeInsetLeft ?: 0
+                val t = cut?.safeInsetTop ?: 0
+                val r = cut?.safeInsetRight ?: 0
+                val b = cut?.safeInsetBottom ?: 0
+                if (lp.leftMargin != l || lp.topMargin != t
+                    || lp.rightMargin != r || lp.bottomMargin != b) {
+                    lp.setMargins(l, t, r, b)
+                    v.layoutParams = lp
+                }
+            }
+            insets
+        }
+        view.requestApplyInsets()
     }
 
     fun enterPhoto() {

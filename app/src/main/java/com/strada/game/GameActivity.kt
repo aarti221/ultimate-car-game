@@ -128,6 +128,14 @@ class GameActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // Fill the whole display in landscape; the HUD and controls keep
+        // themselves out of the cutout (see GameView.keepOutOfCutout).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
         val trial = intent?.getBooleanExtra(EXTRA_TRIAL, false) ?: false
         val race = intent?.getBooleanExtra(EXTRA_RACE, false) ?: false
         val startD = intent?.getDoubleExtra(EXTRA_START_D, 0.0) ?: 0.0

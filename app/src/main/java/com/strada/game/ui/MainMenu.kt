@@ -25,40 +25,54 @@ class MainMenu(
     onSettings: () -> Unit,
     onAbout: () -> Unit,
 ) {
-    val view: View = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER
+    private val metrics = context.resources.displayMetrics
+    /**
+     * Side inset for the menu column: centred at a readable 560 dp on
+     * tablets, never less than 16 dp on small phones.
+     */
+    private val sideMargin = ((metrics.widthPixels - 560 * metrics.density) / 2)
+        .coerceAtLeast(16 * metrics.density).toInt()
+
+    val view: View = ScrollView(context).apply {
+        isFillViewport = true
         background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(Color.parseColor("#1B2223"), Color.parseColor("#101414"))
         )
-        addView(TextView(context).apply {
-            text = "ULTIMATE CAR GAME"
-            setTextColor(Color.parseColor("#F4F4ED"))
-            textSize = 34f
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            letterSpacing = 0.08f
-        })
-        addView(TextView(context).apply {
-            text = "A native Android port of STRADA · Passo Sera"
-            setTextColor(Color.parseColor("#9AA8A9"))
-            textSize = 15f
-            gravity = Gravity.CENTER
-            setPadding(0, 10, 0, 46)
-        })
-        addView(carButton(context))
-        val bookmark = settings.bookmark()
-        if (bookmark >= 100 && bookmark < 23960) {
-            addView(menuButton(context, "Continue journey — %.1f km".format(bookmark / 1000.0)) {
-                onDrive(bookmark.toDouble())
+            addView(TextView(context).apply {
+                text = "ULTIMATE CAR GAME"
+                setTextColor(Color.parseColor("#F4F4ED"))
+                textSize = 34f
+                gravity = Gravity.CENTER
+                letterSpacing = 0.08f
             })
-        }
-        addView(menuButton(context, "Drive") { onDrive(0.0) })
-        addView(menuButton(context, "Time Trial", onTrial))
-        addView(menuButton(context, "Race", onRace))
-        addView(menuButton(context, "Settings", onSettings))
-        addView(menuButton(context, "Photo plates") { showPlates(context) })
-        addView(menuButton(context, "About", onAbout))
+            addView(TextView(context).apply {
+                text = "A native Android port of STRADA · Passo Sera"
+                setTextColor(Color.parseColor("#9AA8A9"))
+                textSize = 15f
+                gravity = Gravity.CENTER
+                setPadding(0, 10, 0, 46)
+            })
+            addView(carButton(context))
+            val bookmark = settings.bookmark()
+            if (bookmark >= 100 && bookmark < 23960) {
+                addView(menuButton(context, "Continue journey — %.1f km".format(bookmark / 1000.0)) {
+                    onDrive(bookmark.toDouble())
+                })
+            }
+            addView(menuButton(context, "Drive") { onDrive(0.0) })
+            addView(menuButton(context, "Time Trial", onTrial))
+            addView(menuButton(context, "Race", onRace))
+            addView(menuButton(context, "Settings", onSettings))
+            addView(menuButton(context, "Photo plates") { showPlates(context) })
+            addView(menuButton(context, "About", onAbout))
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
     }
 
     private fun carLabel(id: Int): String = "Car: ${VehicleData.LINEUP[id].name}"
@@ -171,7 +185,7 @@ class MainMenu(
         show(index)
         AlertDialog.Builder(context)
             .setTitle("Photo plates")
-            .setView(root)
+            .setView(ScrollView(context).apply { addView(root) })
             .setPositiveButton("Done", null)
             .show()
     }
@@ -184,6 +198,6 @@ class MainMenu(
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(160, 10, 160, 10) }
+            ).apply { setMargins(sideMargin, 10, sideMargin, 10) }
         }
 }

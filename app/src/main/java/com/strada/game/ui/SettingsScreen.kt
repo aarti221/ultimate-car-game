@@ -6,6 +6,7 @@ import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import com.strada.game.graphics.VulkanRenderer
@@ -113,9 +114,10 @@ object SettingsScreen {
         quality.setOnCheckedChangeListener { _, checked -> if (checked >= 0) settings.setQuality(checked - 1) }
         layout.addView(quality)
 
+        // Scrollable: the list is taller than a short landscape screen.
         AlertDialog.Builder(activity)
             .setTitle("Settings")
-            .setView(layout)
+            .setView(ScrollView(activity).apply { addView(layout) })
             .setPositiveButton("Done", null)
             .show()
     }
