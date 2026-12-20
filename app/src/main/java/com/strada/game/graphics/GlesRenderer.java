@@ -67,8 +67,12 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
     private ShaderProgram postProgram;
     private Mesh postQuad;
     private boolean postReady;
-    // Shadow mapping: player-following 2048 depth map from the sun.
+    // Shadow mapping: player-following depth map from the sun (size by fidelity).
     private static final int SHADOW_SIZE = 2048;
+    private int shadowSize = SHADOW_SIZE;
+    private int effWidth, effHeight;
+    private float blurAmount, thermalScale = 1f;
+    private int thermalFrameCounter;
     private int shadowFbo, shadowTexture;
     private ShaderProgram depthProgram;
     private boolean shadowReady;
@@ -344,6 +348,10 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         deletePostTargets();
         postReady = false;
         if (w <= 0 || h <= 0) return;
+        effWidth = Math.max(160, Math.round(w * thermalScale));
+        effHeight = Math.max(90, Math.round(h * thermalScale));
+        w = effWidth;
+        h = effHeight;
         try {
             if (postProgram == null) postProgram = new ShaderProgram(POST_VERTEX, POST_FRAGMENT);
             if (postQuad == null) {
@@ -372,11 +380,12 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             GLES30.glGenRenderbuffers(2, renderbuffers, 0);
             sceneColorRb = renderbuffers[0];
             sceneDepthRb = renderbuffers[1];
+            int samples = engine.config.quality == 0 ? 2 : 4;
             GLES30.glBindRenderbuffer(GLES30.GL_RENDERBUFFER, sceneColorRb);
-            GLES30.glRenderbufferStorageMultisample(GLES30.GL_RENDERBUFFER, 4,
+            GLES30.glRenderbufferStorageMultisample(GLES30.GL_RENDERBUFFER, samples,
                     GLES30.GL_RGBA8, w, h);
             GLES30.glBindRenderbuffer(GLES30.GL_RENDERBUFFER, sceneDepthRb);
-            GLES30.glRenderbufferStorageMultisample(GLES30.GL_RENDERBUFFER, 4,
+            GLES30.glRenderbufferStorageMultisample(GLES30.GL_RENDERBUFFER, samples,
                     GLES30.GL_DEPTH_COMPONENT24, w, h);
 
             int[] msFbo = new int[1];
@@ -413,6 +422,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
 
     private void createShadowTarget() {
         shadowReady = false;
+        shadowSize = engine.config.quality == 0 ? 1024 : SHADOW_SIZE;
         try {
             if (depthProgram == null) depthProgram = new ShaderProgram(DEPTH_VERTEX, DEPTH_FRAGMENT);
             int[] texture = new int[1];
@@ -424,7 +434,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE);
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE);
             GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_DEPTH_COMPONENT24,
-                    SHADOW_SIZE, SHADOW_SIZE, 0, GLES30.GL_DEPTH_COMPONENT, GLES30.GL_UNSIGNED_INT, null);
+                    shadowSize, shadowSize, 0, GLES30.GL_DEPTH_COMPONENT, GLES30.GL_UNSIGNED_INT, null);
             int[] fbo = new int[1];
             GLES30.glGenFramebuffers(1, fbo, 0);
             shadowFbo = fbo[0];
@@ -459,7 +469,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         Mat4.multiply(lightVP, lightProj, lightView);
 
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, shadowFbo);
-        GLES30.glViewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+        GLES30.glViewport(0, 0, shadowSize, shadowSize);
         GLES30.glEnable(GLES30.GL_DEPTH_TEST);
         GLES30.glDepthMask(true);
         GLES30.glClearDepthf(1f);
@@ -523,16 +533,47 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         depthProgram.setMatrix4("uLightVP", lightVP);
     }
 
+    /** Thermal-aware render scale (N7): shrink the scene FBO under heat. */
+    private java.lang.reflect.Method thermalStatusMethod;
+    private boolean thermalMethodTried;
+
+    private void updateThermalScale() {
+        int status = 0;
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) context.getSystemService(android.content.Context.POWER_SERVICE);
+            if (pm != null) {
+                if (!thermalMethodTried) {
+                    thermalMethodTried = true;
+                    try {
+                        thermalStatusMethod = pm.getClass().getMethod("getCurrentThermalStatus");
+                    } catch (NoSuchMethodException ignored) { }
+                }
+                if (thermalStatusMethod != null) {
+                    Object r = thermalStatusMethod.invoke(pm);
+                    if (r instanceof Number) status = ((Number) r).intValue();
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) { }
+        float scale = status >= 4 ? .55f : status == 3 ? .7f : status == 2 ? .85f : 1f;
+        if (scale != thermalScale) {
+            thermalScale = scale;
+            createPostTargets(width, height);
+        }
+    }
+
     private void presentPost() {
         GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, sceneFboMs);
         GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, sceneFboTex);
-        GLES30.glBlitFramebuffer(0, 0, width, height, 0, 0, width, height,
+        int ew = effWidth > 0 ? effWidth : width;
+        int eh = effHeight > 0 ? effHeight : height;
+        GLES30.glBlitFramebuffer(0, 0, ew, eh, 0, 0, ew, eh,
                 GLES30.GL_COLOR_BUFFER_BIT, GLES30.GL_NEAREST);
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0);
         GLES30.glViewport(0, 0, width, height);
         GLES30.glDisable(GLES30.GL_DEPTH_TEST);
         postProgram.use();
         postProgram.setInt("uTex", 0);
+        postProgram.setFloat("uBlur", blurAmount);
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, sceneTexture);
         postQuad.draw();
@@ -548,6 +589,12 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         VehicleState p = engine.player();
         camera.setGlanceInput(engine.input.look(), engine.input.back());
         camera.update(p, dt);
+        blurAmount = (photoMode || engine.config.quality == 0) ? 0f
+                : (float) (Route.smooth(16, 55, Math.abs(p.vel)) * .45 * (thermalScale < 1f ? .5 : 1.));
+        if (++thermalFrameCounter >= 90) {
+            thermalFrameCounter = 0;
+            updateThermalScale();
+        }
         engine.world.proj11 = camera.projection()[5];
         renderShadows(p);
         if (shadowReady) {
@@ -558,7 +605,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
 
         if (postReady) {
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, sceneFboMs);
-            GLES30.glViewport(0, 0, width, height);
+            GLES30.glViewport(0, 0, effWidth > 0 ? effWidth : width, effHeight > 0 ? effHeight : height);
         }
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT | GLES30.GL_DEPTH_BUFFER_BIT);
         if (colorProgram != null) {
@@ -1121,12 +1168,26 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             precision highp float;
             in vec2 vUv;
             uniform sampler2D uTex;
+            uniform float uBlur;
             out vec4 outColor;
             vec3 aces(vec3 x){
               return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);
             }
             void main(){
               vec3 c=texture(uTex,vUv).rgb;
+              if(uBlur>.001){
+                vec2 dir=vUv-vec2(.5);
+                vec3 acc=c;
+                float wsum=1.;
+                for(int i=1;i<=6;i++){
+                  float f=float(i)/6.;
+                  vec3 s=texture(uTex,vUv-dir*(uBlur*.35*f)).rgb;
+                  float w=1.-f*.6;
+                  acc+=s*w;
+                  wsum+=w;
+                }
+                c=acc/wsum;
+              }
               c=aces(c*1.18);
               float luma=dot(c,vec3(.299,.587,.114));
               c=mix(vec3(luma),c,1.08);

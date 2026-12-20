@@ -145,8 +145,8 @@ Reference: `strada-source/Strada-main/`.
 | R10 | Tyre contact trails | `contact-trails.js` | `ContactTrailsSystem.java` | IN PROGRESS | Rubber deposit ribbons (chip-grain shader, lock-up vs rolling lifetimes) and tyre mist pool (water spray, ballistic drops, slip smoke) ported for player + traffic with the original emission rates; whole-buffer uploads instead of partial ranges. Device verification pending |
 | R11 | Crash effects/debris | `crash-fx.js`, `debris.js` | `DebrisSystem.java` | IN PROGRESS | Ballistic chip bursts on hard hits and wrecks (closed-form drag/gravity, tumble, terrain bounce/settle, paint/glass/trim chips) ported in simplified form; full crash-fx panel deformation pending with P13/V9. Device verification pending |
 | R12 | Post-processing / reconstruction | `reconstruct.js` | `GlesRenderer` post pass | IN PROGRESS | MSAA scene target with ACES tone mapping, saturation lift and vignette. Reconstruction/motion blur from the original not ported |
-| R13 | Motion blur | `lens.js` | same | NOT STARTED |
-| R14 | Six fidelity profiles + adaptive resolution | `fidelity.js`, `driving-resolution.js` | `GameConfig` | IN PROGRESS |
+| R13 | Motion blur | `lens.js`, `reconstruct.js` | `GlesRenderer` post pass | IN PROGRESS | Simplified radial speed blur in the post pass (8-tap centre-out streaks by speed, quality/thermal gated); the temporal history reconstruction (velocity-buffer reprojection) is not ported. Device verification pending |
+| R14 | Six fidelity profiles + adaptive resolution | `fidelity.js`, `driving-resolution.js` | `GameConfig` | IN PROGRESS | Quality now drives surface scale (0.55/0.8/1.0), shadow map size (1024/2048) and MSAA samples (2/4) plus blur gating; full six-profile budgets (probe/air/shadow pixel scales) not ported |
 
 ## Performance & platform
 
@@ -158,7 +158,7 @@ Reference: `strada-source/Strada-main/`.
 | N4 | Instancing/batching | `GlesRenderer` | NOT STARTED |
 | N5 | Texture compression | `TextureManager` | NOT STARTED |
 | N6 | Dynamic resolution | `GameConfig` | IN PROGRESS | Quality setting now scales the GL surface (Low 0.55x / Medium 0.8x / High native); adaptive thermal scaling still not implemented |
-| N7 | Thermal-aware scaling | same | NOT STARTED |
+| N7 | Thermal-aware scaling | same | `GlesRenderer` | IN PROGRESS | Polls PowerManager thermal status (reflective, API-safe) every 90 frames; scales the scene FBO (1.0/0.85/0.7/0.55) and halves speed blur under heat. Device verification pending |
 | N8 | Lifecycle (pause/resume/context loss) | `GameActivity` | IN PROGRESS |
 | N9 | Gyroscope steering (optional) | `SensorController` | NOT STARTED |
 | N10 | Save/load | `SaveManager` | IN PROGRESS |
