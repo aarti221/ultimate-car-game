@@ -153,7 +153,7 @@ Reference: `strada-source/Strada-main/`.
 | # | Feature | Native | Status |
 | --- | --- | --- | --- |
 | N1 | Fixed 120 Hz simulation, interpolated render | `GameLoop` | IN PROGRESS |
-| N2 | Frustum culling | `WorldManager` | NOT STARTED | Per-instance culling is covered by the ported chunk windows and distance filters; a clip-space frustum pass is not implemented because the Mat4.multiply MVP product does not yet produce correct clip transforms |
+| N2 | Frustum culling | `WorldManager` | NOT STARTED | Per-instance culling is covered by the ported chunk windows and distance filters; a clip-space frustum pass (culling per-instance and per-mesh geometry against the camera frustum) is not implemented |
 | N3 | LOD & distance streaming | same | IN PROGRESS | 80 m chunk streaming formalized (Route.CHUNK = 80 m; TreeSystem center±1 det / center-2..+10 poster windows, UnderstorySystem center±1; terrain skirt windowed rebuild); per-system LOD detail fades not ported |
 | N4 | Instancing/batching | `GlesRenderer` | IN PROGRESS | Instanced drawing implemented for understory, forest trees, leaves and contact trails (Batches 13/16/19/20); remaining systems still draw per-object. Device verification pending |
 | N5 | Texture compression | `TextureManager` | IN PROGRESS | Decoded bitmaps are capped at 1024 px on the longest edge (TextureCap + TextureManager downsample); ETC2/3 GPU compression unavailable without an NDK (minSdk 26) |
