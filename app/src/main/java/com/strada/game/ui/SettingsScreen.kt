@@ -68,6 +68,26 @@ object SettingsScreen {
         slider("Music", settings.volMusic()) { settings.setVolMusic(it) }
         slider("Master", settings.volMaster()) { settings.setVolMaster(it) }
 
+        section("Car design")
+        fun designGroup(labels: Array<String>, current: Int, onPick: (Int) -> Unit) {
+            val group = RadioGroup(activity)
+            labels.forEachIndexed { index, label ->
+                group.addView(RadioButton(activity).apply {
+                    text = label
+                    id = index + 1
+                    isChecked = current == index
+                })
+            }
+            group.setOnCheckedChangeListener { _, checkedId -> if (checkedId > 0) onPick(checkedId - 1) }
+            layout.addView(group)
+        }
+        layout.addView(TextView(activity).apply { text = "Livery"; textSize = 13f })
+        designGroup(arrayOf("Plain", "Twin stripe", "Targa", "Tricolore"), settings.designLivery()) { settings.setDesignLivery(it) }
+        layout.addView(TextView(activity).apply { text = "Finish"; textSize = 13f })
+        designGroup(arrayOf("Gloss", "Satin", "Pearl"), settings.designFinish()) { settings.setDesignFinish(it) }
+        layout.addView(TextView(activity).apply { text = "Rims"; textSize = 13f })
+        designGroup(arrayOf("Factory", "Silver", "Bronze", "Graphite"), settings.designRim()) { settings.setDesignRim(it) }
+
         section("Video")
         val quality = RadioGroup(activity)
         val labels = arrayOf("Low", "Medium", "High")

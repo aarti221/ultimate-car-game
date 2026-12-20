@@ -89,11 +89,31 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         {.55f, .85f, 1f}, // trial ghost
     };
 
+    private com.strada.game.save.SettingsManager settings;
+
     public GlesRenderer(Context context, GameEngine engine, HUD hud) {
         this.context = context;
         this.engine = engine;
         this.hud = hud;
+        settings = new com.strada.game.save.SettingsManager(context);
         if (engine.trial) loadGhost();
+    }
+
+    // rolling.js wheel profile table (lip, half-width, spoke count) by variant.
+    private static final float[][] WHEEL_PROFILE = {
+            {.262f, .145f, 5}, {.273f, .147f, 7}, {.221f, .128f, 5},
+            {.235f, .126f, 5}, {.243f, .139f, 6}, {.188f, .111f, 12}};
+    private static final int[][] GRID_DESIGNS = {
+            {0, 0, 0}, {2, 0, 2}, {1, 2, 1}, {3, 0, 2}, {1, 0, 3}, {3, 2, 3}};
+
+    /** Spoke-coverage blur from rolling.js coverage(). */
+    private static float wheelCoverage(double speed, double radius, double count, boolean split) {
+        double half = .00364 * Math.abs(speed) * count / Math.max(.01, radius);
+        if (half < .04) return 0;
+        if (half >= Math.PI) return .93f;
+        double fundamental = Math.sin(half) / half;
+        double forks = split ? .64 + .36 * Math.max(0, Math.cos(half)) : 1;
+        return (float) (.93 * (1 - fundamental * forks));
     }
 
     private void loadGhost() {
@@ -294,6 +314,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             try {
                 car.body.mesh.dispose();
                 car.wheel.mesh.dispose();
+                if (car.calipers != null) for (Mesh m : car.calipers) if (m != null) m.dispose();
             } catch (RuntimeException ignored) { }
             car = null;
         }
@@ -329,6 +350,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             try {
                 traffic.body.mesh.dispose();
                 traffic.wheel.mesh.dispose();
+                if (traffic.calipers != null) for (Mesh m : traffic.calipers) if (m != null) m.dispose();
             } catch (RuntimeException ignored) { }
         }
         trafficModels.clear();
@@ -758,11 +780,22 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         int paintIndex = Math.max(0, Math.min(PAINT.length - 1, p.carId));
         // Body damage dulls the paint (visual-only; handling damage is physics).
         float paintScale = (float) Math.max(.45, 1 - .5 * p.damage);
+        float[] coach = {settings.designLivery(), settings.designFinish(), settings.designRim(), p.carId};
+        float distress = Math.max(0f, Math.min(1f, (float) ((p.bodyWear - .15) * 1.8)));
+        float[] heat = new float[4];
+        if (p.ride != null) for (int i = 0; i < 4; i++) heat[i] = (float) p.ride.wheels[i].rotorGlow;
+        double fVel = p.vel * (1 - .073 * p.abs + .08 * p.tcs);
+        double rVel = p.vel * (1 - .075 * p.abs + .081 * p.tcs) * (1 - p.hand);
+        float[] prof = WHEEL_PROFILE[Math.max(0, Math.min(5, p.carId))];
+        boolean split = p.carId == 0 || p.carId == 1;
+        float motionF = wheelCoverage(fVel, car.frontRadius, prof[2], split);
+        float motionR = wheelCoverage(rVel, car.radius, prof[2], split);
         drawVehicleMesh(car, (float) scratch[0], (float) scratch[1], (float) scratch[2],
                 h, (float) p.pitch, (float) p.roll, (float) p.steer,
                 (float) p.frontWheel, (float) p.rearWheel, paintIndex, paintScale,
                 (float) p.brakeLight, (float) p.lamps, p.gear < 0 ? 1f : 0f,
-                (float) p.wetness, p.d, (float) Route.tunnelShade(p.d));
+                (float) p.wetness, p.d, (float) Route.tunnelShade(p.d),
+                p.carId, false, coach, distress, motionF, motionR, heat);
         // Lamp hardcoat covers: hero models only, intact body only.
         if (p.carId >= 0 && p.carId < 3 && !p.wrecked && p.damage <= 0f && p.bodyWear <= 0f) {
             float[] matrix = Mat4.identity();
@@ -834,23 +867,35 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         double[] pose = engine.ghostPoseAt(engine.trialTime);
         if (pose == null) return;
         Route.roadPoint(pose[0], pose[1], 0, scratch);
+        float[] coach = {settings.designLivery(), settings.designFinish(), settings.designRim(), p.carId};
         drawVehicleMesh(car, (float) scratch[0], (float) scratch[1], (float) scratch[2],
                 (float) pose[2], 0f, 0f, 0f, 0f, 0f, PAINT.length - 1, 1f,
-                0f, 0f, 0f, 0f, pose[0], 0f);
+                0f, 0f, 0f, 0f, pose[0], 0f,
+                p.carId, false, coach, 0f, 0f, 0f, new float[4]);
     }
 
     private void drawTraffic() {
         if (carProgram == null) return;
-        for (com.strada.game.vehicle.TrafficSystem.Car c : engine.traffic.cars()) {
+        com.strada.game.vehicle.TrafficSystem.Car[] cars = engine.traffic.cars();
+        for (int ti = 0; ti < cars.length; ti++) {
+            com.strada.game.vehicle.TrafficSystem.Car c = cars[ti];
             if (Math.abs(c.d - engine.player().d) > 800) continue;
             ModelLoader.CarModel model = trafficModel(c.model);
             if (model == null) continue;
             Route.roadPoint(c.d, c.l, 0, scratch);
             float h = (float) Route.heading(c.d) + (c.oncoming ? (float) Math.PI : 0f);
             int paintIndex = Math.max(0, Math.min(PAINT.length - 1, c.model));
+            int variant = c.model + 3;
+            float[] prof = WHEEL_PROFILE[Math.max(0, Math.min(5, variant))];
+            boolean split = variant == 3;
+            float motionF = wheelCoverage(c.speed, model.frontRadius, prof[2], split);
+            float motionR = wheelCoverage(c.speed, model.radius, prof[2], split);
+            int[] gd = GRID_DESIGNS[ti % GRID_DESIGNS.length];
+            float[] coach = {gd[0], gd[1], gd[2], c.model % 3};
             drawVehicleMesh(model, (float) scratch[0], (float) scratch[1], (float) scratch[2],
                     h, 0f, 0f, 0f, (float) c.spin, (float) c.spin, paintIndex, 1f,
-                    0f, 0f, 0f, 0f, c.d, 0f);
+                    0f, 0f, 0f, 0f, c.d, 0f,
+                    variant, true, coach, 0f, motionF, motionR, new float[4]);
         }
     }
 
@@ -886,7 +931,9 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
                                  float pitch, float roll, float steer,
                                  float spinFront, float spinRear, int paintIndex,
                                  float paintScale, float brake, float lamps, float reverse,
-                                 float damp, double odometer, float under) {
+                                 float damp, double odometer, float under,
+                                 int variant, boolean lite, float[] coach, float distress,
+                                 float motionF, float motionR, float[] heat4) {
         float[] matrix = Mat4.identity();
         Mat4.translate(matrix, x, y, z);
         Mat4.rotateY(matrix, -heading);
@@ -915,6 +962,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         carProgram.setFloat("uLamps", lamps);
         carProgram.setFloat("uReverse", reverse);
         carProgram.setFloat("uDamp", damp);
+        carProgram.setFloat("uRain", (float) engine.world.weather.rain);
         carProgram.setFloat("uOdometer", (float) odometer);
         carProgram.setFloat("uUnder", under);
         carProgram.setVec3("uPlayerPos", x, y, z);
@@ -926,6 +974,14 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
                 Math.max(0f, Math.min(1f, .6f + .3f * damp)), dirt, dirt, .174f);
         carProgram.setVec3("uSillState", .018f + (1f - paintScale) * .2f,
                 .018f + (1f - paintScale) * .2f, 0f);
+        carProgram.setVec4("uCoach", coach[0], coach[1], coach[2], coach[3]);
+        carProgram.setFloat("uLite", lite ? 1f : 0f);
+        carProgram.setVec2("uDistress", distress, distress);
+        carProgram.setVec4("uWheelWell", model.front, model.rear, model.frontRadius, model.offset);
+        float[] prof = WHEEL_PROFILE[Math.max(0, Math.min(5, variant))];
+        carProgram.setVec4("uWheelFinish", prof[0], model.radius, prof[1], variant);
+        carProgram.setVec4("uWheelData", -1, 0, 0, -1);
+        carProgram.setFloat("uHeat", 0f);
         carProgram.setInt("uBeads", 1);
         carProgram.setInt("uFields", 3);
         GLES30.glActiveTexture(GLES30.GL_TEXTURE1);
@@ -951,7 +1007,31 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
                 float[] wheelModel = Mat4.identity();
                 Mat4.multiply(wheelModel, matrix, wheel);
                 carProgram.setMatrix4("uModel", wheelModel);
+                int wheelIdx = front ? (side < 0 ? 0 : 1) : (side < 0 ? 2 : 3);
+                carProgram.setVec4("uWheelData", front ? motionF : motionR, front ? 1 : 0, side, 1);
+                carProgram.setFloat("uHeat", heat4 != null ? heat4[wheelIdx] : 0f);
+                carProgram.setVec4("uWheelFinish", prof[0], radius, prof[1], variant);
                 model.wheel.mesh.draw();
+            }
+        }
+        // Fixed calipers: steer/camber about their hubs, never spinning.
+        if (model.calipers != null) {
+            carProgram.setVec4("uWheelData", -1, 0, 0, -1);
+            carProgram.setFloat("uHeat", 0f);
+            for (int w = 0; w < 4; w++) {
+                Mesh cal = model.calipers[w];
+                if (cal == null) continue;
+                boolean front = w >= 2;
+                int side = (w % 2 == 1) ? 1 : -1;
+                float hubY = front ? model.frontRadius : model.radius;
+                float hubZ = front ? model.front : model.rear;
+                float[] calModel = matrix.clone();
+                Mat4.translate(calModel, side * model.offset, hubY, hubZ);
+                if (front) Mat4.rotateY(calModel, -steer);
+                Mat4.rotateZ(calModel, roll * .6f);
+                Mat4.translate(calModel, -side * model.offset, -hubY, -hubZ);
+                carProgram.setMatrix4("uModel", calModel);
+                cal.draw();
             }
         }
         GLES30.glActiveTexture(GLES30.GL_TEXTURE1);

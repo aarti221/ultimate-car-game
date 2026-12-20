@@ -20,6 +20,9 @@ public final class SettingsManager {
     private static final String KEY_VOL_ROAD = "volRoad";
     private static final String KEY_VOL_MUSIC = "volMusic";
     private static final String KEY_VOL_MASTER = "volMaster";
+    private static final String KEY_DESIGN_LIVERY = "designLivery";
+    private static final String KEY_DESIGN_FINISH = "designFinish";
+    private static final String KEY_DESIGN_RIM = "designRim";
 
     private final SharedPreferences prefs;
 
@@ -68,6 +71,14 @@ public final class SettingsManager {
     public void setVolMusic(float v) { prefs.edit().putFloat(KEY_VOL_MUSIC, v).apply(); }
     public float volMaster() { return prefs.getFloat(KEY_VOL_MASTER, 1f); }
     public void setVolMaster(float v) { prefs.edit().putFloat(KEY_VOL_MASTER, v).apply(); }
+
+    /** Car design choices (livery.js): 0..3 livery, 0..2 finish, 0..3 rim. */
+    public int designLivery() { return Math.max(0, Math.min(3, prefs.getInt(KEY_DESIGN_LIVERY, 0))); }
+    public void setDesignLivery(int v) { prefs.edit().putInt(KEY_DESIGN_LIVERY, v).apply(); }
+    public int designFinish() { return Math.max(0, Math.min(2, prefs.getInt(KEY_DESIGN_FINISH, 0))); }
+    public void setDesignFinish(int v) { prefs.edit().putInt(KEY_DESIGN_FINISH, v).apply(); }
+    public int designRim() { return Math.max(0, Math.min(3, prefs.getInt(KEY_DESIGN_RIM, 0))); }
+    public void setDesignRim(int v) { prefs.edit().putInt(KEY_DESIGN_RIM, v).apply(); }
 
     public GameConfig snapshot() {
         return new GameConfig(mph(), leftPedals(), sensorSteering(), quality(), preferVulkan(), selectedCar(),
