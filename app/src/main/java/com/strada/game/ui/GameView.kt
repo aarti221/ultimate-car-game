@@ -84,6 +84,11 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
             setOnClickListener { renderer.requestCapture() }
         }
         addView(photoTapView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        // Loading plates (plates.js): rotating captures until the first frame.
+        val loader = PlatesLoaderView(context)
+        addView(loader, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        loader.start()
+        renderer.onFirstFrame = Runnable { loader.post { loader.dismiss() } }
     }
 
     fun enterPhoto() {

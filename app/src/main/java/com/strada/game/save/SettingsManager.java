@@ -17,6 +17,7 @@ public final class SettingsManager {
     private static final String KEY_CAR = "selectedCar";
     private static final String KEY_BEST_TRIAL = "bestTrialSeconds";
     private static final String KEY_BOOKMARK = "roadBookmark";
+    private static final String KEY_PLATE_INDEX = "plateIndex";
     private static final String KEY_VOL_ENGINE = "volEngine";
     private static final String KEY_VOL_ROAD = "volRoad";
     private static final String KEY_VOL_MUSIC = "volMusic";
@@ -70,6 +71,10 @@ public final class SettingsManager {
     /** Free-drive road bookmark station (journey.js), or 0 when none. */
     public int bookmark() { return prefs.getInt(KEY_BOOKMARK, 0); }
     public void setBookmark(int d) { prefs.edit().putInt(KEY_BOOKMARK, d).apply(); }
+
+    /** Next photo plate in the loading rotation (plates.js). */
+    public int plateIndex() { return prefs.getInt(KEY_PLATE_INDEX, 0); }
+    public void setPlateIndex(int i) { prefs.edit().putInt(KEY_PLATE_INDEX, i).apply(); }
 
     public float volEngine() { return prefs.getFloat(KEY_VOL_ENGINE, .8f); }
     public void setVolEngine(float v) { prefs.edit().putFloat(KEY_VOL_ENGINE, v).apply(); }

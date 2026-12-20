@@ -586,6 +586,10 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         }
     }
 
+    /** Run once (on the GL thread) after the first presented frame. */
+    public Runnable onFirstFrame;
+    private boolean firstFrameSignaled;
+
     private android.os.Vibrator vibrator;
     private boolean vibratorTried;
 
@@ -929,6 +933,10 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
         }
         if (postReady) presentPost();
+        if (!firstFrameSignaled) {
+            firstFrameSignaled = true;
+            if (onFirstFrame != null) onFirstFrame.run();
+        }
         if (captureRequested) {
             captureRequested = false;
             capturePhoto();

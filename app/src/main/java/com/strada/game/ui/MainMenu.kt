@@ -57,6 +57,7 @@ class MainMenu(
         addView(menuButton(context, "Time Trial", onTrial))
         addView(menuButton(context, "Race", onRace))
         addView(menuButton(context, "Settings", onSettings))
+        addView(menuButton(context, "Photo plates") { showPlates(context) })
         addView(menuButton(context, "About", onAbout))
     }
 
@@ -130,6 +131,47 @@ class MainMenu(
         AlertDialog.Builder(context)
             .setTitle("Garage")
             .setView(ScrollView(context).apply { addView(root) })
+            .setPositiveButton("Done", null)
+            .show()
+    }
+
+    /** Photo-plates gallery (plates.js): browse the owner's captures. */
+    private fun showPlates(context: Context) {
+        var index = settings.plateIndex().coerceIn(0, Plates.all.lastIndex)
+        val root = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(32, 16, 32, 16) }
+        val image = android.widget.ImageView(context).apply {
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, (240 * context.resources.displayMetrics.density).toInt())
+        }
+        val caption = TextView(context).apply { textSize = 16f; gravity = Gravity.CENTER; setPadding(0, 12, 0, 4) }
+        fun show(i: Int) {
+            index = i
+            val plate = Plates.all[i]
+            val bmp = Plates.decode(context.assets, plate, 1280)
+            if (bmp != null) image.setImageBitmap(bmp)
+            caption.text = "${plate.name} — ${plate.region}  (${i + 1}/${Plates.all.size})"
+            settings.setPlateIndex((i + 1) % Plates.all.size)
+        }
+        val nav = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            addView(Button(context).apply {
+                text = "Prev"
+                setOnClickListener { show((index + Plates.all.size - 1) % Plates.all.size) }
+            })
+            addView(Button(context).apply {
+                text = "Next"
+                setOnClickListener { show((index + 1) % Plates.all.size) }
+            })
+        }
+        root.addView(image)
+        root.addView(caption)
+        root.addView(nav)
+        show(index)
+        AlertDialog.Builder(context)
+            .setTitle("Photo plates")
+            .setView(root)
             .setPositiveButton("Done", null)
             .show()
     }

@@ -14,8 +14,8 @@ Reference: `strada-source/Strada-main/`.
 | --- | --- | --- | --- | --- | --- |
 | W1 | 24 km continuous road | `route.js` | `world/Route.java` | TESTED | Arc-length tables ported; golden vectors pass (12,500 checks) |
 | W2 | Six sectors + landmarks | `route.js :: sections` | same | IN PROGRESS | Data ported |
-| W3 | Terrain height field both sides | `terrainHeight()` | `TerrainSystem.java` | NOT STARTED | Formula is pure math; port planned |
-| W4 | Road mesh, verge, markings | `road.js`, `road-bands.js` | `RoadSystem.java` | NOT STARTED | |
+| W3 | Terrain height field both sides | `terrainHeight()` | `TerrainSystem.java` + `Route.java` | IN PROGRESS | Analytic terrainHeight ported in Route and consumed by TerrainSystem (both road sides); survey-triangle sampling simplified to the analytic field. Device verification pending |
+| W4 | Road mesh, verge, markings | `road.js`, `road-bands.js` | `RoadSystem.java` + `RoadShader.java` | IN PROGRESS | Road strip rebuilt (7 lanes × 2 m, crown normals, tunnel-lamp tone) with the road surface shader (Batch 25). Device verification pending |
 | W5 | Tunnels (10 spans) | `tunnels.js` (GAL1) | `TunnelSystem.java` + `Gal1Data.java` | IN PROGRESS | GAL1 survey parsed and placed on the route frame (validated: 40 blocks, 581,404 verts); survey/rake/metres attributes now feed the ported enamel-atlas tunnel material (finish-coded layers, grime/runoff ageing, luminaire pools with lens traces, emergency washes, in-bore haze) at the survey LOD prefixes; traffic lamp pools player-only, crash light omitted. Device verification pending |
 | W6 | Bridges/viaducts (11 spans) | `bridges.js` (PNT5) | `BridgeSystem.java` + `Pnt5Data.java` | IN PROGRESS | PNT5 survey (39 sections, 713,077 verts) drawn in local space with the ported dressed-masonry material (bridges.webp atlas, finish-coded planar projections, rust/ageing/runoff weathering, enamel inlays, stay-cable coverage, player lamp pools) at distance LOD; crash light omitted. Device verification pending |
 | W7 | Towns/villages | `villages.js` (SER1) | `VillageSystem.java` | IN PROGRESS | SER1 kits parsed (validated: 74 kits, 125,994 verts); buildings placed along both street sides of all 10 towns with the original side-heading transform and atlas-tile shader, streamed one town at a time. Street furniture, paving, shelter AO and weathering not ported. Device verification pending |
@@ -95,7 +95,7 @@ Reference: `strada-source/Strada-main/`.
 | G5 | Sectors and split notices | `sectors.js` | `GameEngine` + HUD | IN PROGRESS | Split flashes on the HUD warning line (sector name + time) and finish/best notices; full split board not ported |
 | G6 | Journey bookmark/checkpoint | `journey.js` | `Journey.java` + `GameEngine.java` | IN PROGRESS | Bookmark checkpointing ported (180 m spacing, wear/yaw/hit guards, free-drive only, cleared on finishing the pass without erasing a separate long drive); MainMenu offers Continue journey at the bookmark with fresh traffic. Covered by `JourneyTest`. Device verification pending |
 | G7 | Settings & garage persistence | `main.js`, `settings.js` | `SettingsManager` | TESTED | Persistence written; golden vectors verified; not device-tested 
-| G8 | Photo plates loading gallery | `plates.js` | `MainMenu` loading | NOT STARTED |
+| G8 | Photo plates loading gallery | `plates.js` | `MainMenu.kt` + `Plates.kt` | IN PROGRESS | All nine owner captures bundled (hash-verified against the source archive); gallery dialog with prev/next browsing, captions and the persisted rotation index. Device verification pending |
 
 ## Audio
 
@@ -115,7 +115,7 @@ Reference: `strada-source/Strada-main/`.
 
 | # | Feature | Original | Native | Status |
 | --- | --- | --- | --- | --- |
-| U1 | Loading screen + plates | `index.html`, `plates.js` | `MainActivity` | NOT STARTED |
+| U1 | Loading screen + plates | `index.html`, `plates.js` | `PlatesLoaderView.kt` + `GameView.kt` | IN PROGRESS | Loading screen ported: two-frame crossfading plates (4.38 s cadence, crop offsets, persisted rotation, reduced-motion 6.3 s), brand block, photo note and load meter; dismissed on the renderer's first presented frame. Device verification pending |
 | U2 | Main menu | `menu.js` | `MainMenu.kt` | IN PROGRESS | Native menu written; not built 
 | U3 | Pause menu | `menu.js` | `PauseMenu.kt` | IN PROGRESS | Pause overlay with resume, route map, repair, cruise toggle, restart, camera, photo mode, music/sound toggles, settings and quit. Mid-drive car change, controls page, race standings and duo entries from the original page are not ported. Device verification pending |
 | U4 | Settings (video/driving/view/audio/touch) | `settings.js` | `SettingsScreen.kt` | IN PROGRESS | Settings dialog written; not built 
@@ -155,7 +155,7 @@ Reference: `strada-source/Strada-main/`.
 | N1 | Fixed 120 Hz simulation, interpolated render | `GameLoop` | IN PROGRESS |
 | N2 | Frustum culling | `WorldManager` | NOT STARTED |
 | N3 | LOD & distance streaming | same | NOT STARTED |
-| N4 | Instancing/batching | `GlesRenderer` | NOT STARTED |
+| N4 | Instancing/batching | `GlesRenderer` | NOT STARTED | Instanced drawing implemented for understory, forest trees, leaves and contact trails (Batches 13/16/19/20); remaining systems still draw per-object. Device verification pending |
 | N5 | Texture compression | `TextureManager` | NOT STARTED |
 | N6 | Dynamic resolution | `GameConfig` | IN PROGRESS | Quality setting now scales the GL surface (Low 0.55x / Medium 0.8x / High native); adaptive thermal scaling still not implemented |
 | N7 | Thermal-aware scaling | same | `GlesRenderer` | IN PROGRESS | Polls PowerManager thermal status (reflective, API-safe) every 90 frames; scales the scene FBO (1.0/0.85/0.7/0.55) and halves speed blur under heat. Device verification pending |
