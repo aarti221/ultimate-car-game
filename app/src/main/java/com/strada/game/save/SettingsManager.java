@@ -27,6 +27,8 @@ public final class SettingsManager {
     private static final String KEY_DESIGN_LIVERY = "designLivery";
     private static final String KEY_DESIGN_FINISH = "designFinish";
     private static final String KEY_DESIGN_RIM = "designRim";
+    private static final String KEY_RELAY_URL = "driveRelayUrl";
+    private static final String KEY_HOST_PASS = "driveHostPass";
 
     private final SharedPreferences prefs;
 
@@ -96,6 +98,14 @@ public final class SettingsManager {
     public int designFinish() { return Math.max(0, Math.min(2, prefs.getInt(KEY_DESIGN_FINISH, 0))); }
     public void setDesignFinish(int v) { prefs.edit().putInt(KEY_DESIGN_FINISH, v).apply(); }
     public int designRim() { return Math.max(0, Math.min(3, prefs.getInt(KEY_DESIGN_RIM, 0))); }
+
+    /** Relay URL for private drives (the /api/drive server), empty when unset. */
+    public String relayUrl() { return prefs.getString(KEY_RELAY_URL, ""); }
+    public void setRelayUrl(String v) { prefs.edit().putString(KEY_RELAY_URL, v == null ? "" : v.trim()).apply(); }
+
+    /** This device's host credential for reopening/replacing an invitation. */
+    public String hostPass() { return prefs.getString(KEY_HOST_PASS, ""); }
+    public void setHostPass(String v) { prefs.edit().putString(KEY_HOST_PASS, v == null ? "" : v).apply(); }
     public void setDesignRim(int v) { prefs.edit().putInt(KEY_DESIGN_RIM, v).apply(); }
 
     public GameConfig snapshot() {

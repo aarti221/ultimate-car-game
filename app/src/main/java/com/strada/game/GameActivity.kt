@@ -123,6 +123,11 @@ class GameActivity : Activity() {
         const val EXTRA_TRIAL = "com.strada.game.TRIAL"
         const val EXTRA_RACE = "com.strada.game.RACE"
         const val EXTRA_START_D = "com.strada.game.START_D"
+        const val EXTRA_PAIR = "com.strada.game.PAIR"
+        const val EXTRA_PAIR_RELAY = "com.strada.game.PAIR_RELAY"
+        const val EXTRA_PAIR_CODE = "com.strada.game.PAIR_CODE"
+        const val EXTRA_PAIR_SEAT = "com.strada.game.PAIR_SEAT"
+        const val EXTRA_PAIR_KEY = "com.strada.game.PAIR_KEY"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -139,7 +144,16 @@ class GameActivity : Activity() {
         val trial = intent?.getBooleanExtra(EXTRA_TRIAL, false) ?: false
         val race = intent?.getBooleanExtra(EXTRA_RACE, false) ?: false
         val startD = intent?.getDoubleExtra(EXTRA_START_D, 0.0) ?: 0.0
-        game = GameView(this, SettingsManager(this).snapshot().withModes(trial, race).withStartD(startD))
+        val pair = intent?.getBooleanExtra(EXTRA_PAIR, false) ?: false
+        val pairRelay = intent?.getStringExtra(EXTRA_PAIR_RELAY) ?: ""
+        val pairCode = intent?.getStringExtra(EXTRA_PAIR_CODE) ?: ""
+        val pairSeat = intent?.getIntExtra(EXTRA_PAIR_SEAT, 0) ?: 0
+        val pairKey = intent?.getStringExtra(EXTRA_PAIR_KEY) ?: ""
+        game = GameView(
+            this,
+            SettingsManager(this).snapshot().withModes(trial, race).withStartD(startD).withPair(pair),
+            pairRelay, pairCode, pairSeat, pairKey
+        )
         setContentView(game)
         hideSystemUi()
     }

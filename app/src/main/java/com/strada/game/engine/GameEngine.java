@@ -26,6 +26,8 @@ public final class GameEngine {
     public final TrafficSystem traffic = new TrafficSystem();
     /** Physics-driven race opponents (race.js), active in race mode. */
     public final com.strada.game.vehicle.RaceManager raceManager = new com.strada.game.vehicle.RaceManager();
+    /** Remote car of the private two-driver drive (duo.js). */
+    public final com.strada.game.vehicle.PairManager pair = new com.strada.game.vehicle.PairManager();
     public final AudioEngine audio;
     /** Haptic levels (feedback.js), sampled per step and flushed per frame. */
     public final com.strada.game.input.Feedback feedback = new com.strada.game.input.Feedback();
@@ -201,6 +203,15 @@ public final class GameEngine {
             stepRace(dt);
         } else {
             traffic.update(player, dt);
+        }
+        if (config.pair) {
+            long now = System.currentTimeMillis();
+            pair.pump(now);
+            pair.step(player, dt);
+            pair.publish(player, now, false);
+            if (Math.abs(pair.remote().d - player.d) <= 5.49) {
+                com.strada.game.physics.CollisionSystem.vehicleContactState(player, pair.remote(), true);
+            }
         }
         for (com.strada.game.vehicle.TrafficSystem.Car c : traffic.cars()) {
             if (Math.abs(c.d - player.d) <= 5.49) {

@@ -1177,31 +1177,43 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         VehicleState[] rivals = engine.raceManager.rivals();
         for (int i = 0; i < rivals.length; i++) {
             VehicleState r = rivals[i];
-            if (r == null || Math.abs(r.d - engine.player().d) > 800) continue;
-            ModelLoader.CarModel model = rivalModel(r.carId);
-            if (model == null) continue;
-            Route.roadPoint(r.d, r.l, 0, scratch);
-            float h = (float) Route.heading(r.d) + (float) r.yaw;
-            int paintIndex = Math.max(0, Math.min(PAINT.length - 1,
-                    com.strada.game.vehicle.RaceManager.GRID_TINT[i] % PAINT.length));
-            float[] prof = WHEEL_PROFILE[Math.max(0, Math.min(5, r.carId))];
-            boolean split = r.carId == 0 || r.carId == 1;
-            double fVel = r.vel * (1 - .073 * r.abs + .08 * r.tcs);
-            double rVel = r.vel * (1 - .075 * r.abs + .081 * r.tcs) * (1 - r.hand);
-            float motionF = wheelCoverage(fVel, model.frontRadius, prof[2], split);
-            float motionR = wheelCoverage(rVel, model.radius, prof[2], split);
+            if (r == null) continue;
             int[] gd = GRID_DESIGNS[i % GRID_DESIGNS.length];
-            float[] coach = {gd[0], gd[1], gd[2], r.carId};
-            float distress = Math.max(0f, Math.min(1f, (float) ((r.bodyWear - .15) * 1.8)));
-            float[] heat = new float[4];
-            if (r.ride != null) for (int w = 0; w < 4; w++) heat[w] = (float) r.ride.wheels[w].rotorGlow;
-            drawVehicleMesh(model, (float) scratch[0], (float) scratch[1], (float) scratch[2],
-                    h, (float) r.pitch, (float) r.roll, (float) r.steer,
-                    (float) r.frontWheel, (float) r.rearWheel, paintIndex, 1f,
-                    (float) r.brakeLight, (float) r.lamps, r.gear < 0 ? 1f : 0f,
-                    (float) r.wetness, r.d, (float) Route.tunnelShade(r.d),
-                    r.carId, false, coach, distress, motionF, motionR, heat);
+            drawOpponent(r, com.strada.game.vehicle.RaceManager.GRID_TINT[i], gd);
         }
+    }
+
+    /** The other driver's car in a private drive (duo.js), when linked. */
+    private void drawPair() {
+        if (!engine.config.pair || !engine.pair.active()) return;
+        VehicleState r = engine.pair.remote();
+        int[] gd = GRID_DESIGNS[Math.floorMod(r.carId, GRID_DESIGNS.length)];
+        drawOpponent(r, r.carId, gd);
+    }
+
+    private void drawOpponent(VehicleState r, int tint, int[] gd) {
+        if (Math.abs(r.d - engine.player().d) > 800) return;
+        ModelLoader.CarModel model = rivalModel(r.carId);
+        if (model == null) return;
+        Route.roadPoint(r.d, r.l, 0, scratch);
+        float h = (float) Route.heading(r.d) + (float) r.yaw;
+        int paintIndex = Math.max(0, Math.min(PAINT.length - 1, tint % PAINT.length));
+        float[] prof = WHEEL_PROFILE[Math.max(0, Math.min(5, r.carId))];
+        boolean split = r.carId == 0 || r.carId == 1;
+        double fVel = r.vel * (1 - .073 * r.abs + .08 * r.tcs);
+        double rVel = r.vel * (1 - .075 * r.abs + .081 * r.tcs) * (1 - r.hand);
+        float motionF = wheelCoverage(fVel, model.frontRadius, prof[2], split);
+        float motionR = wheelCoverage(rVel, model.radius, prof[2], split);
+        float[] coach = {gd[0], gd[1], gd[2], r.carId};
+        float distress = Math.max(0f, Math.min(1f, (float) ((r.bodyWear - .15) * 1.8)));
+        float[] heat = new float[4];
+        if (r.ride != null) for (int w = 0; w < 4; w++) heat[w] = (float) r.ride.wheels[w].rotorGlow;
+        drawVehicleMesh(model, (float) scratch[0], (float) scratch[1], (float) scratch[2],
+                h, (float) r.pitch, (float) r.roll, (float) r.steer,
+                (float) r.frontWheel, (float) r.rearWheel, paintIndex, 1f,
+                (float) r.brakeLight, (float) r.lamps, r.gear < 0 ? 1f : 0f,
+                (float) r.wetness, r.d, (float) Route.tunnelShade(r.d),
+                r.carId, false, coach, distress, motionF, motionR, heat);
     }
 
     private void drawTraffic() {
@@ -1210,6 +1222,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             drawRivals();
             return;
         }
+        drawPair();
         com.strada.game.vehicle.TrafficSystem.Car[] cars = engine.traffic.cars();
         for (int ti = 0; ti < cars.length; ti++) {
             com.strada.game.vehicle.TrafficSystem.Car c = cars[ti];

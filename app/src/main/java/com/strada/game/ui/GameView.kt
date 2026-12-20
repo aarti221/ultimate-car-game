@@ -22,7 +22,14 @@ import com.strada.game.save.SettingsManager
  * controls and the pause menu. Owns the engine and the Android services the
  * session needs (audio, sensors).
  */
-class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
+class GameView(
+    context: Context,
+    config: GameConfig,
+    pairRelay: String = "",
+    pairCode: String = "",
+    pairSeat: Int = 0,
+    pairKey: String = "",
+) : FrameLayout(context) {
     val input = InputManager()
     val audio = AudioEngine(context)
     val engine = GameEngine(config, input, audio)
@@ -34,6 +41,24 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
     private lateinit var photoTapView: android.view.View
     private var photoMode = false
     private val sensor = SensorController(context, input)
+    private val pairSession: com.strada.game.duo.PairSession?
+    init {
+        if (config.pair) {
+            // Seats line up side by side at the start, as in duo.js.
+            engine.player().l = if (pairSeat == 0) -1.68 else 1.68
+            engine.pair.reset()
+            pairSession = com.strada.game.duo.PairSession(
+                context, engine, pairRelay, pairCode, pairSeat, pairKey
+            ).apply {
+                setStatus { text ->
+                    post { android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_SHORT).show() }
+                }
+            }
+        } else {
+            pairSession = null
+        }
+    }
+
     /** GL buffer scale from the quality setting (Low/Medium render smaller). */
     private val renderScale = when (config.quality) { 0 -> 0.55f; 2 -> 1.0f; else -> 0.8f }
     private var fixedW = 0
@@ -157,10 +182,12 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
         glView.onResume()
         audio.resume()
         if (engine.config.sensorSteering) sensor.start()
+        pairSession?.let { it.resume(); it.start() }
         if (paused) resume()
     }
 
     fun onPause() {
+        pairSession?.pause()
         glView.onPause()
         audio.pause()
         sensor.stop()
@@ -205,6 +232,7 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
     fun cycleCamera() = renderer.cycleCamera()
 
     fun release() {
+        pairSession?.stop()
         audio.release()
         sensor.stop()
     }

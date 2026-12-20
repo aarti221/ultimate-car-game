@@ -20,6 +20,7 @@ javac -d "$OUT" \
   app/src/main/java/com/strada/game/vehicle/TrafficSystem.java \
   app/src/main/java/com/strada/game/vehicle/CruiseControl.java \
   app/src/main/java/com/strada/game/vehicle/RaceManager.java \
+  app/src/main/java/com/strada/game/vehicle/PairManager.java \
   app/src/main/java/com/strada/game/physics/BrakeThermals.java \
   app/src/main/java/com/strada/game/physics/Casing.java \
   app/src/main/java/com/strada/game/physics/RoadDetail.java \
@@ -59,6 +60,7 @@ javac -d "$OUT" \
   app/src/test/java/com/strada/game/duo/InviteCodeTest.java \
   app/src/test/java/com/strada/game/duo/PrivateLinkTest.java \
   app/src/test/java/com/strada/game/duo/DriveLinkTest.java \
+  app/src/test/java/com/strada/game/vehicle/PairManagerTest.java \
   app/src/test/java/com/strada/game/graphics/BedDataTest.java \
   app/src/main/java/com/strada/game/world/SiteData.java \
   app/src/test/java/com/strada/game/world/SiteDataTest.java \
@@ -114,6 +116,9 @@ java -cp "$OUT" com.strada.game.duo.PrivateLinkTest
 
 echo "== Drive link =="
 java -cp "$OUT" com.strada.game.duo.DriveLinkTest
+
+echo "== Pair manager =="
+java -cp "$OUT" com.strada.game.vehicle.PairManagerTest
 
 echo "== Route =="
 java -cp "$OUT" com.strada.game.world.RouteGoldenTest

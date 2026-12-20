@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import com.strada.game.save.SettingsManager
+import com.strada.game.ui.DuoScreen
 import com.strada.game.ui.MainMenu
 import com.strada.game.ui.SettingsScreen
 
@@ -37,6 +38,7 @@ class MainActivity : Activity() {
                     startActivity(Intent(this, GameActivity::class.java)
                         .putExtra(GameActivity.EXTRA_RACE, true))
                 },
+                onDuo = { DuoScreen.show(this, settings) },
                 onSettings = { SettingsScreen.show(this, settings) },
                 onAbout = {
                     AlertDialog.Builder(this)

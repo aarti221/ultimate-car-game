@@ -22,6 +22,7 @@ class MainMenu(
     onDrive: (Double) -> Unit,
     onTrial: () -> Unit,
     onRace: () -> Unit,
+    onDuo: () -> Unit,
     onSettings: () -> Unit,
     onAbout: () -> Unit,
 ) {
@@ -66,6 +67,7 @@ class MainMenu(
             addView(menuButton(context, "Drive") { onDrive(0.0) })
             addView(menuButton(context, "Time Trial", onTrial))
             addView(menuButton(context, "Race", onRace))
+            addView(menuButton(context, "Private drive", onDuo))
             addView(menuButton(context, "Settings", onSettings))
             addView(menuButton(context, "Photo plates") { showPlates(context) })
             addView(menuButton(context, "About", onAbout))
