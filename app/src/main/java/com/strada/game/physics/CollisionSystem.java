@@ -317,7 +317,7 @@ public final class CollisionSystem {
         double[] lq = localPoint(b, bx - dx, by - dy, -nx, -ny);
         double pointX = lp[0], pointZ = lp[2];
         double side = Math.abs(lp[3]) > .34 ? Math.signum(lp[3]) : (Math.signum(pointX) != 0 ? Math.signum(pointX) : 1);
-        notifyPlayerContact(s, deltaV, side, pointX, pointZ, true);
+        notifyPlayerContact(s, deltaV, side, pointX, pointZ, true, scrape);
         if (otherDeltaV >= WRECK_DELTA_V) {
             // Traffic wreck state is recorded on the car; repair is on recycle.
         }
@@ -326,7 +326,7 @@ public final class CollisionSystem {
 
     /** drive.js notifyContact (simplified: cooldown, damage, wear, penalty, wreck). */
     private static void notifyPlayerContact(VehicleState s, double deltaV, double side,
-                                            double pointX, double pointZ, boolean traffic) {
+                                            double pointX, double pointZ, boolean traffic, boolean scrape) {
         boolean critical = deltaV >= WRECK_DELTA_V && !s.wrecked;
         if (s.hitTimer > 0 && !critical && deltaV < Math.max(1.3, s.lastImpactDeltaV * 1.6)) return;
         boolean racing = "race".equals(s.mode) || "trial".equals(s.mode);
@@ -354,7 +354,7 @@ public final class CollisionSystem {
             s.penalty += critical ? 8 : traffic ? 3 : 1;
         }
         if (s.event != null) {
-            s.event.on("impact", new double[]{deltaV, side, pointX, pointZ, critical ? 1 : 0});
+            s.event.on("impact", new double[]{deltaV, side, pointX, pointZ, critical ? 1 : 0, scrape ? 1 : 0});
         }
     }
 }

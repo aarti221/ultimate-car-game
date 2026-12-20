@@ -125,9 +125,9 @@ Reference: `strada-source/Strada-main/`.
 | U8 | HUD: minimap & route progress | `chart.js`, `navigation.js` | same | NOT STARTED |
 | U9 | HUD: tyre/brake warnings | `hud.js`, `casing.js` | same | NOT STARTED |
 | U10 | Touch controls (slider/buttons, pedal side, size, contrast) | `touch.js` | `TouchControls.kt` | IN PROGRESS | Touch controls written; not built 
-| U11 | Haptic feedback | `feedback.js` | `InputManager.java` | NOT STARTED |
+| U11 | Haptic feedback | `feedback.js` | `Feedback.java` + `GlesRenderer.java` | IN PROGRESS | Level model ported (impact/blowout pulses, joint/edge/tyre/ABS/shift/flat running rumble with original decays and 46 ms flush cadence); single phone actuator plays the stronger channel as a 63 ms pulse, gated by Settings → Input → Haptic feedback. Covered by `FeedbackTest`. Device verification pending |
 | U12 | Controller support | `input.js` | same | NOT STARTED |
-| U13 | Fullscreen/immersion | browser fullscreen | Android immersive | NOT STARTED |
+| U13 | Fullscreen/immersion | browser fullscreen | Android immersive | IN PROGRESS | `GameActivity` hides system bars with transient-swipe behaviour (API 30+) / immersive-sticky fallback, re-hidden on resume, plus FLAG_KEEP_SCREEN_ON. Device verification pending |
 
 ## Rendering
 

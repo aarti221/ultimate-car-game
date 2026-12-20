@@ -586,6 +586,22 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         }
     }
 
+    private android.os.Vibrator vibrator;
+    private boolean vibratorTried;
+
+    /** Single-actuator approximation of the original dual-rumble pulse. */
+    private void applyVibration(int amplitude) {
+        try {
+            if (!vibratorTried) {
+                vibratorTried = true;
+                vibrator = (android.os.Vibrator) context.getSystemService(android.content.Context.VIBRATOR_SERVICE);
+            }
+            if (vibrator != null && vibrator.hasVibrator()) {
+                vibrator.vibrate(android.os.VibrationEffect.createOneShot(63, amplitude));
+            }
+        } catch (RuntimeException ignored) { }
+    }
+
     // Capture targets for road mirror (R6) and paint cube probe (R7).
     private int mirrorFbo, mirrorTex, mirrorDepthRb, cubeFbo, cubeTex, cubeDepthRb;
     private int captureW, captureH, cubeSize;
@@ -828,6 +844,10 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         double dt = lastFrame == 0 ? 1 / 60.0 : Math.min(.1, (now - lastFrame) * 1e-9);
         lastFrame = now;
         if (!paused && !photoMode) engine.advance(now);
+        if (settings.hapticsEnabled()) {
+            int amp = engine.flushFeedback(System.currentTimeMillis());
+            if (amp > 0) applyVibration(amp);
+        }
         VehicleState p = engine.player();
         camera.setGlanceInput(engine.input.look(), engine.input.back());
         camera.update(p, dt);

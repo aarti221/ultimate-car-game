@@ -53,6 +53,7 @@ object SettingsScreen {
 
         section("Input")
         check("Tilt steering (experimental)", settings.sensorSteering()) { settings.setSensorSteering(it) }
+        check("Haptic feedback", settings.hapticsEnabled()) { settings.setHapticsEnabled(it) }
 
         section("Graphics")
         check("Prefer Vulkan (experimental)", settings.preferVulkan()) { settings.setPreferVulkan(it) }

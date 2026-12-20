@@ -20,6 +20,7 @@ public final class SettingsManager {
     private static final String KEY_VOL_ROAD = "volRoad";
     private static final String KEY_VOL_MUSIC = "volMusic";
     private static final String KEY_VOL_MASTER = "volMaster";
+    private static final String KEY_HAPTICS = "haptics";
     private static final String KEY_DESIGN_LIVERY = "designLivery";
     private static final String KEY_DESIGN_FINISH = "designFinish";
     private static final String KEY_DESIGN_RIM = "designRim";
@@ -37,6 +38,8 @@ public final class SettingsManager {
     public void setLeftPedals(boolean v) { prefs.edit().putBoolean(KEY_LEFT_PEDALS, v).apply(); }
 
     public boolean sensorSteering() { return prefs.getBoolean(KEY_SENSOR, false); }
+    public boolean hapticsEnabled() { return prefs.getBoolean(KEY_HAPTICS, true); }
+    public void setHapticsEnabled(boolean v) { prefs.edit().putBoolean(KEY_HAPTICS, v).apply(); }
     public void setSensorSteering(boolean v) { prefs.edit().putBoolean(KEY_SENSOR, v).apply(); }
 
     public int quality() { return prefs.getInt(KEY_QUALITY, 1); }

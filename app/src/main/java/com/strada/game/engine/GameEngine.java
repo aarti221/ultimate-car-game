@@ -25,6 +25,9 @@ public final class GameEngine {
     public final PhysicsWorld physics = new PhysicsWorld();
     public final TrafficSystem traffic = new TrafficSystem();
     public final AudioEngine audio;
+    /** Haptic levels (feedback.js), sampled per step and flushed per frame. */
+    public final com.strada.game.input.Feedback feedback = new com.strada.game.input.Feedback();
+    private int prevBurstMask;
 
     private final VehicleState player;
     private final VehiclePhysics.Controls controls = new VehiclePhysics.Controls();
@@ -80,6 +83,9 @@ public final class GameEngine {
                 double[] a = (double[]) data;
                 pendingHitClosing = a[0];
                 pendingHitSide = a[1];
+                if ("impact".equals(name)) {
+                    feedback.impact(a[0], a.length > 5 && a[5] > 0);
+                }
             }
         };
     }
@@ -112,6 +118,9 @@ public final class GameEngine {
 
     public VehicleState player() { return player; }
 
+    /** Vibration amplitude to play now (0..255), or -1 (feedback.js flush). */
+    public int flushFeedback(long nowMs) { return feedback.flush(nowMs); }
+
     /** drive.js toggleCruise: refused in race/trial, while wrecked or finished. */
     public boolean toggleCruise() {
         if (race || trial || raceFinished || player.wrecked) return false;
@@ -143,6 +152,10 @@ public final class GameEngine {
         player.rain = world.weather.rain;
         player.cover = world.weather.cover;
         physics.step(player, controls, dt);
+        feedback.sample(player, dt);
+        int burstMask = player.ride != null ? player.ride.burstMask : 0;
+        if ((burstMask & ~prevBurstMask) != 0) feedback.blowout();
+        prevBurstMask = burstMask;
         if (player.penalty > 0) {
             if (race) raceTime += player.penalty;
             else if (trial) trialTime += player.penalty;
