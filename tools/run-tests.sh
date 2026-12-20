@@ -10,6 +10,7 @@ mkdir -p "$OUT"
 
 javac -d "$OUT" \
   app/src/main/java/com/strada/game/world/Route.java \
+  app/src/main/java/com/strada/game/world/LandscapePackets.java \
   app/src/main/java/com/strada/game/world/WeatherSystem.java \
   app/src/main/java/com/strada/game/vehicle/VehicleData.java \
   app/src/main/java/com/strada/game/vehicle/VehicleState.java \
@@ -76,6 +77,7 @@ javac -d "$OUT" \
   app/src/main/java/com/strada/game/world/SignSites.java \
   app/src/main/java/com/strada/game/world/SignKitsData.java \
   app/src/test/java/com/strada/game/world/SignDataTest.java \
+  app/src/test/java/com/strada/game/world/LandscapePacketsTest.java \
   app/src/main/java/com/strada/game/world/CockpitData.java \
   app/src/test/java/com/strada/game/world/CockpitDataTest.java \
   app/src/main/java/com/strada/game/world/HideGrainData.java \
@@ -88,6 +90,9 @@ javac -d "$OUT" \
   app/src/test/java/com/strada/game/world/SprigsDataTest.java \
   app/src/main/java/com/strada/game/world/LampGlassData.java \
   app/src/test/java/com/strada/game/world/LampGlassDataTest.java
+
+echo "== Landscape packets =="
+java -cp "$OUT" com.strada.game.world.LandscapePacketsTest
 
 echo "== Mat4 =="
 java -cp "$OUT" com.strada.game.graphics.Mat4Test

@@ -34,7 +34,7 @@ Reference: `strada-source/Strada-main/`.
 | W20 | Distant mountains/coast | `riva.js`, `promontorio.js` | `CrinaleSystem.java` + promontorio in `BasinSystem` | IN PROGRESS | Distant ridge grid ported and promontorio headland tiles drawn; riva coast system not ported |
 | W21 | Sky, fog, sun cycle | `light.js`, `renderer.js` | `LightingSystem.java` + `SkyShader.java` | IN PROGRESS | Exact LightRig cycle ported (style blend by route distance, fixed azimuth, elevation/key/bounce/mist mixes, cover greying, sea gate, range shift) and the panorama sky dome (luce/tramonto cloud volumes, aretes mountain skyline with snow/mist, sun disc/corona). Below-horizon lake reflection substituted with mist (R6 mirror pending); linear fog range derived from the exponential aerial thickness. Device verification pending |
 | W22 | Weather (rain, cloud, wetness) | `climate.js`, `weather.js` | `WeatherSystem.java` + rain/light | IN PROGRESS | Climate curves drive grip, rain streaks, wet-road spec and light dimming; weather-mode selection UI not wired |
-| W23 | 80 m streamed packets | `landscape.js` | `WorldManager.java` | NOT STARTED | Worker packet model (one-at-a-time queueing, ahead/forest/rear windows) not ported; 80 m chunk streaming is in place for trees/understory/villages |
+| W23 | 80 m streamed packets | `landscape.js` | `LandscapePackets.java` (new) | IN PROGRESS | Worker packet model ported (queue/window semantics: ahead/forest/rear windows, soil window [-1,1], one job in flight, advance/complete) with `LandscapePacketsTest`; the standalone port does not yet wire grove/soil chunk data consumers (scatter/soil asset pipelines) into the app |
 
 ## Vehicles
 
