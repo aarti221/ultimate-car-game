@@ -3,6 +3,7 @@ package com.strada.game.world;
 import android.content.res.AssetManager;
 import android.util.Log;
 
+import com.strada.game.graphics.Frustum;
 import com.strada.game.graphics.LightingSystem;
 import com.strada.game.graphics.Mat4;
 import com.strada.game.graphics.Mesh;
@@ -158,7 +159,7 @@ public final class UnderstorySystem {
     public void draw(float[] viewProjection, float[] eye, float[] playerPos,
                      LightingSystem light, double focusD, float clock, float damp) {
         if (!ready || meshes == null) return;
-        updateInstances(focusD, playerPos);
+        updateInstances(focusD, playerPos, viewProjection);
         program.use();
         program.setMatrix4("uMVP", viewProjection);
         program.setVec3("uPlayerPos", playerPos[0], playerPos[1], playerPos[2]);
@@ -188,7 +189,7 @@ public final class UnderstorySystem {
     }
 
     /** Rebuilds the three instance buffers when the chunk or eye moves. */
-    private void updateInstances(double focusD, float[] playerPos) {
+    private void updateInstances(double focusD, float[] playerPos, float[] viewProjection) {
         int center = (int) Math.floor(focusD / Route.CHUNK);
         double dxEye = playerPos[0] - lastEyeX, dzEye = playerPos[2] - lastEyeZ;
         boolean moved = hasEye && dxEye * dxEye + dzEye * dzEye > 8.41;
@@ -214,6 +215,8 @@ public final class UnderstorySystem {
                 double end = DISTANCE[id] + (seed - .5) * 3.2;
                 double range = end + 2.92;
                 if (dx * dx + dz * dz > range * range) continue;
+                if (viewProjection != null && !Frustum.visible(viewProjection,
+                        cp.flat[base + 12], cp.flat[base + 13], cp.flat[base + 14])) continue;
                 if (counts[id] >= MAXIMUM) continue;
                 double rank = cp.flat[base + 12] * .621 + cp.flat[base + 14] * .421;
                 double weight = Route.clamp((1 - (rank - Math.floor(rank)) * .38 - .423) * 8, 0, 1);

@@ -71,7 +71,7 @@ public final class SiteSystem {
     private void setCommon(ShaderProgram p, float[] vp, float[] eye, LightingSystem light,
                            float[] root, float clock, float dusk, float rain) {
         float[] mvp = new float[16];
-        Mat4.multiply(mvp, vp, root);
+        Mat4.multiply(mvp, root, vp);
         p.setMatrix4("uMVP", mvp);
         p.setMatrix4("uModel", root);
         p.setVec3("uLightDir", light.sunDir[0], light.sunDir[1], light.sunDir[2]);

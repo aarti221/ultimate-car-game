@@ -142,7 +142,7 @@ public final class BridgeSystem {
             if (dist > CULL_DISTANCE) continue;
             int count = dist > 420 ? s.low : dist > 200 ? s.medium : s.full;
             if (count <= 0) continue;
-            Mat4.multiply(mvp, vp, s.model);
+            Mat4.multiply(mvp, s.model, vp);
             program.setMatrix4("uMVP", mvp);
             program.setMatrix4("uModel", s.model);
             s.mesh.drawRange(count);
@@ -161,7 +161,7 @@ public final class BridgeSystem {
             if (dist > CULL_DISTANCE) continue;
             int count = dist > 420 ? s.low : dist > 200 ? s.medium : s.full;
             if (count <= 0) continue;
-            Mat4.multiply(mvp, lightVp, s.model);
+            Mat4.multiply(mvp, s.model, lightVp);
             depth.setMatrix4("uLightVP", mvp);
             s.mesh.drawRange(count);
         }

@@ -128,7 +128,7 @@ public final class Camera {
             Mat4.perspective(projection, (float) Math.toRadians(fov), aspect, NEAR, FAR);
             initialized = true;
             Mat4.lookAt(view, eye, target, up);
-            Mat4.multiply(viewProjection, projection, view);
+            Mat4.multiply(viewProjection, view, projection);
             return;
         }
         // Glance orbit (glance.js position), all views except driver/photo.
@@ -168,7 +168,7 @@ public final class Camera {
             double fl = Math.sqrt(fwd[0] * fwd[0] + fwd[1] * fwd[1] + fwd[2] * fwd[2]);
             if (fl > 1e-6) { fwd[0] /= fl; fwd[1] /= fl; fwd[2] /= fl; }
             Mat4.lookAt(view, eye, target, rolledUp(fwd, (s.camRoll + bk * .48) * along));
-            Mat4.multiply(viewProjection, projection, view);
+            Mat4.multiply(viewProjection, view, projection);
             return;
         }
         setAspect(aspect);
@@ -187,7 +187,7 @@ public final class Camera {
             target[2] = pz;
             initialized = true;
             Mat4.lookAt(view, eye, target, up);
-            Mat4.multiply(viewProjection, projection, view);
+            Mat4.multiply(viewProjection, view, projection);
             return;
         }
         if (mode == 4) {
@@ -229,7 +229,7 @@ public final class Camera {
             Mat4.perspective(projection, (float) Math.toRadians(fov), aspect, .05f, FAR);
             initialized = true;
             Mat4.lookAt(view, eye, target, up);
-            Mat4.multiply(viewProjection, projection, view);
+            Mat4.multiply(viewProjection, view, projection);
             return;
         }
         float fx = (float) Math.sin(a), fz = (float) -Math.cos(a);
@@ -277,7 +277,7 @@ public final class Camera {
         double fl = Math.sqrt(fwd[0] * fwd[0] + fwd[1] * fwd[1] + fwd[2] * fwd[2]);
         if (fl > 1e-6) { fwd[0] /= fl; fwd[1] /= fl; fwd[2] /= fl; }
         Mat4.lookAt(view, lookEye, target, rolledUp(fwd, s.camRoll + Route.bank(s.d) * .48));
-        Mat4.multiply(viewProjection, projection, view);
+        Mat4.multiply(viewProjection, view, projection);
     }
 
     // Capture-pass override (mirror/probe renders swap the active camera).

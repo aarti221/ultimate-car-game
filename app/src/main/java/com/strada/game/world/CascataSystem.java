@@ -97,7 +97,7 @@ public final class CascataSystem {
         if (!ready || Math.abs(focusD - FALL) >= 187) return;
         depth.use();
         float[] mvp = new float[16];
-        Mat4.multiply(mvp, lightVp, root);
+        Mat4.multiply(mvp, root, lightVp);
         depth.setMatrix4("uLightVP", mvp);
         rock.draw();
         depth.setMatrix4("uLightVP", lightVp);
@@ -151,7 +151,7 @@ public final class CascataSystem {
     private void setUniforms(ShaderProgram p, float[] vp, float[] eye, LightingSystem light,
                              float clock, float dusk, float rain, float wetness) {
         float[] mvp = new float[16];
-        Mat4.multiply(mvp, vp, root);
+        Mat4.multiply(mvp, root, vp);
         p.setMatrix4("uMVP", mvp);
         p.setMatrix4("uModel", root);
         p.setVec3("uLightDir", light.sunDir[0], light.sunDir[1], light.sunDir[2]);

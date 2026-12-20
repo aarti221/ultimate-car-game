@@ -231,7 +231,7 @@ public final class SprigsSystem {
             float[] out = matrices[i];
             for (int j = 0; j < count; j++) {
                 Candidate c = list.get(j);
-                Mat4.multiply(assembly, c.frame.e, c.tip.local);
+                Mat4.multiply(assembly, c.tip.local, c.frame.e);
                 // The last ranks shrink into the parent spray. This avoids
                 // branches snapping in at full length when a dense grove fills
                 // the pool.

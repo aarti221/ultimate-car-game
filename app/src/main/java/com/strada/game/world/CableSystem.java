@@ -146,7 +146,7 @@ public final class CableSystem {
 
         // Static children of the root: one shared model matrix.
         float[] mvp = new float[16];
-        Mat4.multiply(mvp, viewProjection, root);
+        Mat4.multiply(mvp, root, viewProjection);
         solid.setMatrix4("uMVP", mvp);
         solid.setMatrix4("uModel", root);
         solid.setFloat("uGrip", 0f);
@@ -176,9 +176,9 @@ public final class CableSystem {
             Mat4.translate(cabin, (float) p.q, (float) p.h, (float) -p.t);
             Mat4.rotateY(cabin, (float) p.yaw);
             float[] model = Mat4.identity();
-            Mat4.multiply(model, root, cabin);
+            Mat4.multiply(model, cabin, root);
             float[] cmvp = new float[16];
-            Mat4.multiply(cmvp, viewProjection, model);
+            Mat4.multiply(cmvp, model, viewProjection);
             solid.setMatrix4("uMVP", cmvp);
             solid.setMatrix4("uModel", model);
             solid.setFloat("uGrip", (float) p.grip);
@@ -205,7 +205,7 @@ public final class CableSystem {
         ropeProgram.use();
         setCommon(ropeProgram, viewProjection, eye, light, 0f, 0f);
         float[] mvp = new float[16];
-        Mat4.multiply(mvp, viewProjection, root);
+        Mat4.multiply(mvp, root, viewProjection);
         ropeProgram.setMatrix4("uMVP", mvp);
         ropeProgram.setMatrix4("uModel", root);
         ropeProgram.setFloat("uRopePixel", ropePixel);
@@ -226,7 +226,7 @@ public final class CableSystem {
         updateLod(focusD);
         depth.use();
         float[] mvp = new float[16];
-        Mat4.multiply(mvp, lightVp, root);
+        Mat4.multiply(mvp, root, lightVp);
         depth.setMatrix4("uLightVP", mvp);
         if (pylonCount > 0) pylon.mesh.drawRange(pylonCount);
         if (summitVisible && summitCount > 0) summit.mesh.drawRange(summitCount);

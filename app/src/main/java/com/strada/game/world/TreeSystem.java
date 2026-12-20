@@ -3,6 +3,7 @@ package com.strada.game.world;
 import android.content.res.AssetManager;
 import android.util.Log;
 
+import com.strada.game.graphics.Frustum;
 import com.strada.game.graphics.LightingSystem;
 import com.strada.game.graphics.Mat4;
 import com.strada.game.graphics.Mesh;
@@ -202,7 +203,7 @@ public final class TreeSystem {
     public void draw(float[] viewProjection, float[] eye, float[] playerPos,
                      LightingSystem light, double focusD, float clock, float damp) {
         if (!ready || detailed == null) return;
-        updateInstances(focusD, playerPos);
+        updateInstances(focusD, playerPos, viewProjection);
         program.use();
         program.setMatrix4("uMVP", viewProjection);
         program.setVec3("uPlayerPos", playerPos[0], playerPos[1], playerPos[2]);
@@ -257,7 +258,7 @@ public final class TreeSystem {
         if (!ready) return;
         double[] pp = Route.roadPoint(focusD, 0, 0);
         float[] pos = {(float) pp[0], (float) pp[1], (float) pp[2]};
-        updateInstances(focusD, pos);
+        updateInstances(focusD, pos, null);
     }
 
     /** Monotonic counter incremented whenever the detailed host lists change. */
@@ -281,7 +282,7 @@ public final class TreeSystem {
         return species >= 0 && species < 5 ? detColor[species] : null;
     }
 
-    private void updateInstances(double focusD, float[] playerPos) {
+    private void updateInstances(double focusD, float[] playerPos, float[] viewProjection) {
         int center = (int) Math.floor(focusD / Route.CHUNK);
         if (center == lastCenter && Math.abs(focusD - lastFocus) < 5.5) return;
         lastCenter = center;
@@ -301,6 +302,8 @@ public final class TreeSystem {
                 double dz = cp.detMat[base + 14] - eyeZ;
                 if (dx * fx + dz * fz < -38) continue;
                 if (dx * dx + dz * dz > 77 * 77) continue;
+                if (viewProjection != null && !Frustum.visible(viewProjection,
+                        cp.detMat[base + 12], cp.detMat[base + 13], cp.detMat[base + 14])) continue;
                 if (detCount[id] >= DET_MAX) continue;
                 System.arraycopy(cp.detMat, base, detMat[id], detCount[id] * 16, 16);
                 System.arraycopy(cp.detColor, pi * 3, detColor[id], detCount[id] * 3, 3);
@@ -317,6 +320,8 @@ public final class TreeSystem {
                 double dx = cp.postMat[base + 12] - eyeX;
                 double dz = cp.postMat[base + 14] - eyeZ;
                 if (dx * dx + dz * dz > (FOREST + 11) * (FOREST + 11)) continue;
+                if (viewProjection != null && !Frustum.visible(viewProjection,
+                        cp.postMat[base + 12], cp.postMat[base + 13], cp.postMat[base + 14])) continue;
                 if (postCount >= POST_MAX) continue;
                 System.arraycopy(cp.postMat, base, postMat, postCount * 16, 16);
                 System.arraycopy(cp.postColor, pi * 3, postColor, postCount * 3, 3);

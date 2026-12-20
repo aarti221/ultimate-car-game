@@ -44,6 +44,7 @@ public final class Mat4 {
         out[10] = (far + near) / (near - far);
         out[11] = -1;
         out[14] = 2 * far * near / (near - far);
+        out[15] = 1;
     }
 
     public static void lookAt(float[] out, float[] eye, float[] center, float[] up) {

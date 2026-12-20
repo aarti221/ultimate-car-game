@@ -336,7 +336,7 @@ public final class LeavesSystem {
         Mat4.rotateX(spin, (float) (1.15 * Math.sin(phase * 13.8) * spread));
         Mat4.rotateZ(spin, (float) (spread * Math.cos(phase * 9.67)));
         float[] m = Mat4.identity();
-        Mat4.multiply(m, slope, spin);
+        Mat4.multiply(m, spin, slope);
         double size = scaleMul * q.size;
         Mat4.scale(m, (float) (size * LeafBladeData.BLADE_WIDTHS[q.kind]),
                 (float) (size * (q.curl + (1 - q.curl) * spread)), (float) size);

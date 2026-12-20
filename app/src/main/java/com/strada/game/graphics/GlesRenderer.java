@@ -499,7 +499,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         float[] up = sun[1] > .95f ? new float[]{1, 0, 0} : new float[]{0, 1, 0};
         Mat4.lookAt(lightView, lightPos, target, up);
         Mat4.ortho(lightProj, -95, 95, -95, 95, 20, 420);
-        Mat4.multiply(lightVP, lightProj, lightView);
+        Mat4.multiply(lightVP, lightView, lightProj);
 
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, shadowFbo);
         GLES30.glViewport(0, 0, shadowSize, shadowSize);
@@ -542,7 +542,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         Mat4.rotateX(matrix, pitch);
         Mat4.rotateZ(matrix, roll);
         float[] mvp = Mat4.identity();
-        Mat4.multiply(mvp, lightVP, matrix);
+        Mat4.multiply(mvp, matrix, lightVP);
         depthProgram.setMatrix4("uLightVP", mvp);
         model.body.mesh.draw();
         for (int axle = 0; axle < 2; axle++) {
@@ -557,8 +557,8 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
                 Mat4.rotateX(wheel, -spin);
                 Mat4.scale(wheel, side, radius / model.radius, side * radius / model.radius);
                 float[] wheelModel = Mat4.identity();
-                Mat4.multiply(wheelModel, matrix, wheel);
-                Mat4.multiply(mvp, lightVP, wheelModel);
+                Mat4.multiply(wheelModel, wheel, matrix);
+                Mat4.multiply(mvp, wheelModel, lightVP);
                 depthProgram.setMatrix4("uLightVP", mvp);
                 model.wheel.mesh.draw();
             }
@@ -734,7 +734,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         float[] proj = Mat4.identity();
         Mat4.perspective(proj, (float) (Math.PI / 2), 1f, .11f, 1300f);
         float[] vp = new float[16];
-        Mat4.multiply(vp, proj, view);
+        Mat4.multiply(vp, view, proj);
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, cubeFbo);
         GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0,
                 GLES30.GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, cubeTex, 0);
@@ -778,7 +778,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         Mat4.perspective(mProj, (float) (fovRad + Math.toRadians(4)),
                 (float) width / Math.max(1, height), Camera.NEAR, Camera.FAR);
         float[] mVP = new float[16];
-        Mat4.multiply(mVP, mProj, mView);
+        Mat4.multiply(mVP, mView, mProj);
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, mirrorFbo);
         GLES30.glViewport(0, 0, captureW, captureH);
         float[] fog = engine.world.environment.light.fogColor;
@@ -1343,7 +1343,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
                 Mat4.rotateX(wheel, -spin);
                 Mat4.scale(wheel, side, radius / model.radius, side * radius / model.radius);
                 float[] wheelModel = Mat4.identity();
-                Mat4.multiply(wheelModel, matrix, wheel);
+                Mat4.multiply(wheelModel, wheel, matrix);
                 carProgram.setMatrix4("uModel", wheelModel);
                 int wheelIdx = front ? (side < 0 ? 0 : 1) : (side < 0 ? 2 : 3);
                 carProgram.setVec4("uWheelData", front ? motionF : motionR, front ? 1 : 0, side, 1);
@@ -1438,7 +1438,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         Mat4.translate(matrix, 0, 0, centerZ);
         Mat4.scale(matrix, halfW, 1, halfL);
         float[] mvp = Mat4.identity();
-        Mat4.multiply(mvp, camera.viewProjection(), matrix);
+        Mat4.multiply(mvp, matrix, camera.viewProjection());
         alphaProgram.use();
         alphaProgram.setMatrix4("uMVP", mvp);
         alphaProgram.setVec4("uTint", 0, 0, 0, .38f);

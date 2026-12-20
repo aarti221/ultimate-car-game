@@ -145,7 +145,7 @@ public final class StellaSystem {
         bindTex(4, fieldsTex);
         float[] mvp = new float[16];
         for (BatchMesh b : list) {
-            Mat4.multiply(mvp, vp, root);
+            Mat4.multiply(mvp, root, vp);
             program.setMatrix4("uMVP", mvp);
             program.setMatrix4("uModel", root);
             program.setFloat("uBoughs", b.boughs ? 1f : 0f);
@@ -153,7 +153,7 @@ public final class StellaSystem {
         }
         if (nearSide && rotorMesh != null) {
             float[] model = rotorModel(clock);
-            Mat4.multiply(mvp, vp, model);
+            Mat4.multiply(mvp, model, vp);
             program.setMatrix4("uMVP", mvp);
             program.setMatrix4("uModel", model);
             program.setFloat("uBoughs", 0f);
@@ -195,12 +195,12 @@ public final class StellaSystem {
         boolean nearSide = focusD >= NEAR_SWITCH;
         float[] mvp = new float[16];
         for (BatchMesh b : nearSide ? near : far) {
-            Mat4.multiply(mvp, lightVp, root);
+            Mat4.multiply(mvp, root, lightVp);
             depth.setMatrix4("uLightVP", mvp);
             b.mesh.draw();
         }
         if (nearSide && rotorMesh != null) {
-            Mat4.multiply(mvp, lightVp, rotorModel(clock));
+            Mat4.multiply(mvp, rotorModel(clock), lightVp);
             depth.setMatrix4("uLightVP", mvp);
             rotorMesh.draw();
         }
