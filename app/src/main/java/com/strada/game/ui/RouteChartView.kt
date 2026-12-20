@@ -80,7 +80,7 @@ class RouteChartView(context: Context) : View(context) {
         }
         canvas.drawPath(profile, trackPaint)
         val done = Path()
-        val p = Math.round(480 * playerD / Route.LENGTH).coerceIn(0, 480)
+        val p = Math.round(480 * playerD / Route.LENGTH).toInt().coerceIn(0, 480)
         for (i in 0..p) {
             val d = i * 50.0
             if (i == 0) done.moveTo(xAt(d), yAt(d)) else done.lineTo(xAt(d), yAt(d))

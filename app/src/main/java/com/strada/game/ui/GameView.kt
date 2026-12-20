@@ -129,7 +129,7 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
         if (paused) { resume(); pauseMenu.hide() } else {
             pause()
             pauseMenu.chart.setState(
-                engine.player().d, engine.journey.saved(), config.mph)
+                engine.player().d, engine.journey.saved(), engine.config.mph)
             pauseMenu.refreshCruise(engine.player().autopilot)
             pauseMenu.show()
         }
