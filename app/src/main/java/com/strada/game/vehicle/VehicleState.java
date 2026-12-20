@@ -66,6 +66,11 @@ public final class VehicleState {
 
     public boolean manual = false;
     public boolean autopilot = false;
+    /** Cruise autopilot state (traffic.js cruiseControls). */
+    public double cruiseTarget = 0, cruiseLane = 1.866, nextPlan = 0;
+    public TrafficSystem.Car passing;
+    /** Traffic list supplied to the cruise planner each step. */
+    public TrafficSystem.Car[] cruiseCars;
     public boolean assistTour = true;
     public String mode = "drive";
     public double wetness = 1, rain = 0, cover = 0;

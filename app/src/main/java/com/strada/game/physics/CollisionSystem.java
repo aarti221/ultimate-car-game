@@ -332,6 +332,7 @@ public final class CollisionSystem {
         boolean racing = "race".equals(s.mode) || "trial".equals(s.mode);
         boolean wasWrecked = s.wrecked;
         if (critical) {
+            if (s.autopilot) { s.autopilot = false; s.passing = null; s.nextPlan = 0; }
             s.wrecked = true;
             s.wreckTime = 0;
             s.shift = 0;

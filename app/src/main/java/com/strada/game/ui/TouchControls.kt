@@ -28,6 +28,7 @@ class TouchControls(context: Context, private val input: InputManager) : View(co
     private var lookLeftId = -1
     private var lookRightId = -1
     private var rearId = -1
+    private var cruiseId = -1
     private var turn = 0f
 
     private val gasPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(150, 46, 92, 74) }
@@ -54,6 +55,8 @@ class TouchControls(context: Context, private val input: InputManager) : View(co
     private val lookL = RectF()
     private val lookR = RectF()
     private val rearB = RectF()
+    private val cruiseB = RectF()
+    private val cruiseOnPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(170, 50, 130, 90) }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
@@ -67,6 +70,7 @@ class TouchControls(context: Context, private val input: InputManager) : View(co
         lookL.set(pad, pad, pad + lb, pad + lb * 0.8f)
         lookR.set(pad + lb * 1.15f, pad, pad + lb * 2.15f, pad + lb * 0.8f)
         rearB.set(pad, pad + lb * 0.95f, pad + lb * 2.15f, pad + lb * 1.7f)
+        cruiseB.set(pad, pad + lb * 1.85f, pad + lb * 2.15f, pad + lb * 2.6f)
         smallPaint.textSize = h * 0.05f
     }
 
@@ -97,6 +101,7 @@ class TouchControls(context: Context, private val input: InputManager) : View(co
         if (lookL.contains(x, y)) { lookLeftId = id; return }
         if (lookR.contains(x, y)) { lookRightId = id; return }
         if (rearB.contains(x, y)) { rearId = id; return }
+        if (cruiseB.contains(x, y)) { cruiseId = id; input.pressCruise(); return }
         val xx = if (leftPedals) width - x else x
         when {
             y > height * 0.45f && xx > width * 0.55f -> {
@@ -120,6 +125,7 @@ class TouchControls(context: Context, private val input: InputManager) : View(co
         if (id == lookLeftId) lookLeftId = -1
         if (id == lookRightId) lookRightId = -1
         if (id == rearId) rearId = -1
+        if (id == cruiseId) cruiseId = -1
     }
 
     private fun clear() {
@@ -130,6 +136,7 @@ class TouchControls(context: Context, private val input: InputManager) : View(co
         lookLeftId = -1
         lookRightId = -1
         rearId = -1
+        cruiseId = -1
         turn = 0f
         input.clear()
     }
@@ -161,6 +168,8 @@ class TouchControls(context: Context, private val input: InputManager) : View(co
         canvas.drawText("<", lookL.centerX(), lookL.centerY() + smallPaint.textSize * 0.35f, smallPaint)
         canvas.drawText(">", lookR.centerX(), lookR.centerY() + smallPaint.textSize * 0.35f, smallPaint)
         canvas.drawText("REAR", rearB.centerX(), rearB.centerY() + smallPaint.textSize * 0.35f, smallPaint)
+        canvas.drawRoundRect(cruiseB, 16f, 16f, if (input.cruiseActive()) cruiseOnPaint else lookPaint)
+        canvas.drawText("CRUISE", cruiseB.centerX(), cruiseB.centerY() + smallPaint.textSize * 0.35f, smallPaint)
 
         // Steering arc: centre follows the finger origin, tilt follows turn.
         val cx = width * (if (leftPedals) 0.78f else 0.22f)

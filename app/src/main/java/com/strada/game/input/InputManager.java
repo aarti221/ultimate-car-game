@@ -13,6 +13,8 @@ public final class InputManager {
     private volatile boolean sensorActive;
     private volatile double look;
     private volatile boolean back;
+    private volatile boolean cruisePress;
+    private volatile boolean cruiseActive;
 
     public void setTouch(double throttle, double brake, double turn, double hand) {
         this.throttle = Route.clamp(throttle, 0, 1);
@@ -45,6 +47,12 @@ public final class InputManager {
 
     public double look() { return look; }
     public boolean back() { return back; }
+
+    /** One-shot cruise toggle request from the touch CRUISE button. */
+    public void pressCruise() { cruisePress = true; }
+    public boolean consumeCruisePress() { boolean v = cruisePress; cruisePress = false; return v; }
+    public void setCruiseActive(boolean v) { cruiseActive = v; }
+    public boolean cruiseActive() { return cruiseActive; }
 
     public void clear() { setTouch(0, 0, 0, 0); look = 0; back = false; }
 }

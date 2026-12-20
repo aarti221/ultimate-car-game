@@ -71,7 +71,7 @@ Reference: `strada-source/Strada-main/`.
 | P14 | Damage penalties | `drive.js` | `CollisionSystem.java` + `GameEngine.java` | IN PROGRESS | Race/trial time penalties ported (8 s critical, 3 s traffic hit, 1 s barrier, drained into the clocks) via notifyPlayerContact. Device verification pending | |
 | P15 | AI traffic drivers | `traffic.js` | `TrafficSystem.java` | IN PROGRESS | Simplified cruise traffic: same-direction gap keeping, oncoming cars, hurries away when approached, gentle contact drag; original negotiation/junction behaviour not ported |
 | P16 | AI race rivals | `race.js`, `rival.js` | same | NOT STARTED | |
-| P17 | Cruise autopilot | `traffic.js :: cruiseControls` | same | NOT STARTED | |
+| P17 | Cruise autopilot | `traffic.js :: cruiseControls` | `CruiseControl.java` + `GameEngine.java` | IN PROGRESS | Planner ported (route-speed ceiling, follow, passing reservation with group/gap checks, lane correction); engage via the CRUISE touch button, any driving input takes over, critical hits disengage; refused in race/trial. Covered by `CruiseTest`. Device verification pending |
 | P18 | Weather grip coupling | `chassis.js`, `ride.js` | same | IN PROGRESS | Weather grip coupling ported; weather selection not wired |
 
 ## Cameras

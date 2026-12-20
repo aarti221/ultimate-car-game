@@ -112,9 +112,33 @@ public final class GameEngine {
 
     public VehicleState player() { return player; }
 
+    /** drive.js toggleCruise: refused in race/trial, while wrecked or finished. */
+    public boolean toggleCruise() {
+        if (race || trial || raceFinished || player.wrecked) return false;
+        player.autopilot = !player.autopilot;
+        player.passing = null;
+        player.nextPlan = 0;
+        player.cruiseLane = player.l;
+        if (player.event != null) player.event.on("pilot", player.autopilot);
+        return player.autopilot;
+    }
+
     /** Runs exactly one fixed simulation step. */
     public void update(double dt) {
         controller.read(input, controls);
+        if (input.consumeCruisePress()) toggleCruise();
+        if (player.autopilot) {
+            boolean active = controls.throttle > .01 || controls.brake > .01 || controls.hand > .01
+                    || Math.abs(controls.turn) > .12;
+            if (active || player.wrecked) {
+                player.autopilot = false;
+                player.passing = null;
+                player.nextPlan = 0;
+            } else {
+                com.strada.game.vehicle.CruiseControl.apply(player, traffic.cars(), dt, controls);
+            }
+        }
+        input.setCruiseActive(player.autopilot);
         player.wetness = world.weather.wetness;
         player.rain = world.weather.rain;
         player.cover = world.weather.cover;
