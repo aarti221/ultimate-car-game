@@ -107,7 +107,7 @@ public final class DuoScreen {
         private final EditText relayField;
         private final TextView invite, pinView, status;
         private final Button admit, drive;
-        private final ExecutorService io = Executors.newSingleThreadExecutor();
+        private ExecutorService io = Executors.newSingleThreadExecutor();
         private final Handler main = new Handler(Looper.getMainLooper());
         private PrivateLink link;
         private RelayTransport transport;
@@ -162,6 +162,7 @@ public final class DuoScreen {
 
         private void begin(String op) {
             leave();
+            if (io.isShutdown()) io = Executors.newSingleThreadExecutor();
             String relay = relayField.getText().toString().trim();
             settings.setRelayUrl(relay);
             if (relay.isEmpty()) {
@@ -207,16 +208,18 @@ public final class DuoScreen {
         void drive() {
             PrivateLink l = link;
             if (l == null || l.start() == 0) return;
+            // Hand the seat over: stop locally without closing the room.
+            // Clear the field first so the dialog's dismiss listener does
+            // not run leave() and close the room the game is resuming.
+            link = null;
+            main.removeCallbacks(ticker);
             Intent intent = new Intent(activity, GameActivity.class)
                     .putExtra(GameActivity.EXTRA_PAIR, true)
                     .putExtra(GameActivity.EXTRA_PAIR_RELAY, relayField.getText().toString().trim())
                     .putExtra(GameActivity.EXTRA_PAIR_CODE, code)
                     .putExtra(GameActivity.EXTRA_PAIR_SEAT, seat)
                     .putExtra(GameActivity.EXTRA_PAIR_KEY, key);
-            // Hand the seat over: stop locally without closing the room.
-            io.execute(() -> {
-                if (link != null) link.stop(null);
-            });
+            io.execute(() -> l.stop(null));
             dialog.dismiss();
             activity.startActivity(intent);
         }
@@ -225,8 +228,9 @@ public final class DuoScreen {
             main.removeCallbacks(ticker);
             PrivateLink l = link;
             link = null;
-            if (l != null) {
+            if (l != null && !io.isShutdown()) {
                 io.execute(l::leave);
+                io.shutdown();
             }
             if (peer != null) {
                 peer.close();
