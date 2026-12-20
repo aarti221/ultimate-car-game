@@ -48,6 +48,17 @@ object SettingsScreen {
         }
 
         section("View")
+        layout.addView(TextView(activity).apply { text = "Race difficulty"; textSize = 13f })
+        val difficultyGroup = RadioGroup(activity)
+        arrayOf("Club", "Pro").forEachIndexed { index, label ->
+            difficultyGroup.addView(RadioButton(activity).apply {
+                text = label
+                id = index + 1
+                isChecked = settings.difficulty() == index
+            })
+        }
+        difficultyGroup.setOnCheckedChangeListener { _, checkedId -> if (checkedId > 0) settings.setDifficulty(checkedId - 1) }
+        layout.addView(difficultyGroup)
         check("Speed & distance in miles", settings.mph()) { settings.setMph(it) }
         check("Pedals on the left", settings.leftPedals()) { settings.setLeftPedals(it) }
 

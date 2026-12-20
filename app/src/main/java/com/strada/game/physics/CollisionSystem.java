@@ -79,7 +79,9 @@ public final class CollisionSystem {
     }
 
     private static final class Proxy {
-        VehicleState player;
+        VehicleState player; // player or rival state when isState
+        VehicleState state;
+        boolean isState;
         com.strada.game.vehicle.TrafficSystem.Car traffic;
         int id;
         boolean isPlayer;
@@ -87,10 +89,16 @@ public final class CollisionSystem {
     }
 
     private static Proxy proxyPlayer(VehicleState s) {
+        return proxyState(s, true);
+    }
+
+    private static Proxy proxyState(VehicleState s, boolean isPlayer) {
         double[] pos = Route.roadPoint(s.d, s.l, 0);
         Proxy a = new Proxy();
         a.player = s;
-        a.isPlayer = true;
+        a.state = s;
+        a.isState = true;
+        a.isPlayer = isPlayer;
         a.id = s.carId;
         double angle = Route.heading(s.d) + s.yaw;
         a.c = Math.cos(angle);
@@ -127,17 +135,17 @@ public final class CollisionSystem {
     }
 
     private static void move(Proxy a, double x, double y) {
-        double dStation = a.isPlayer ? a.player.d : a.traffic.d;
-        double lNow = a.isPlayer ? a.player.l : a.traffic.l;
+        double dStation = a.isState ? a.state.d : a.traffic.d;
+        double lNow = a.isState ? a.state.l : a.traffic.l;
         double theta = Route.heading(dStation), cs = Math.cos(theta), sn = Math.sin(theta);
         double dd = (cs * x + sn * y) / Math.max(.8, 1 - lNow * Route.curve(dStation));
         double nl = lNow + (-sn * x + cs * y);
-        double nd = a.isPlayer ? Route.clamp(dStation + dd, 0, Route.LENGTH)
+        double nd = a.isState ? Route.clamp(dStation + dd, 0, Route.LENGTH)
                 : Route.clamp(dStation + dd, -96, Route.LENGTH + 42);
-        if (a.isPlayer) {
-            a.player.l = nl;
-            a.player.d = nd;
-            a.player.yaw += theta - Route.heading(nd);
+        if (a.isState) {
+            a.state.l = nl;
+            a.state.d = nd;
+            a.state.yaw += theta - Route.heading(nd);
         } else {
             a.traffic.l = nl;
             a.traffic.d = nd;
@@ -230,8 +238,8 @@ public final class CollisionSystem {
         double endN = Route.clamp(fore / (fore < 0 ? VehicleData.SETUP[a.id].tail : VehicleData.SETUP[a.id].nose), -1, 1);
         double rollI = (v * .123 - Math.abs(u) * sideN * .038) * (cfgH / .465);
         double pitchI = (u * .061 - Math.abs(v) * endN * .037) * (cfgH / .465);
-        if (a.isPlayer) {
-            VehicleState s = a.player;
+        if (a.isState) {
+            VehicleState s = a.state;
             s.vel += u;
             s.sideVel += v;
             s.rollRate = Route.clamp(s.rollRate + rollI, -1.96, 1.96);
@@ -256,7 +264,24 @@ public final class CollisionSystem {
                 || dv > s.lastImpactDeltaV * 1.38 || dv >= WRECK_DELTA_V;
     }
 
+    /** contact.js recordsImpact for a full-physics body (player/rival). */
+    private static boolean recordsImpactState(VehicleState s, double dv, boolean scrape, double time) {
+        if (s.wrecked || s.finished || dv < (scrape ? .836 : 1.946)) return false;
+        return s.lastImpactTime < -1e8 || s.lastImpactTime + .369 < time
+                || dv > s.lastImpactDeltaV * 1.38 || dv >= WRECK_DELTA_V;
+    }
+
     private static final double WRECK_DELTA_V = 15;
+
+    /** Full-physics contact (player vs rival, or rival vs rival). */
+    public static void vehicleContactState(VehicleState a, VehicleState b, boolean notifyA) {
+        if (Math.abs(a.d - b.d) > 5.49 || Math.abs(a.l - b.l) > 5.07) return;
+        Proxy pa = proxyState(a, notifyA);
+        Proxy pb = proxyState(b, false);
+        double[] hit = faceContact(pa, pb);
+        if (hit == null) return;
+        solveVehicle(pa, pb, hit);
+    }
 
     /** Player-vs-traffic SAT contact (contact.js vehicleContact). */
     public static void vehicleContact(VehicleState player, com.strada.game.vehicle.TrafficSystem.Car traffic) {
@@ -301,15 +326,26 @@ public final class CollisionSystem {
         double deltaV = Math.hypot(jx, jy) * a.im;
         double otherDeltaV = Math.hypot(jx, jy) * mb;
         boolean scrape = Math.abs(speedTangent) > 3.26 && closing < .365 * Math.abs(speedTangent);
-        if (recordsImpactTraffic(b.traffic, otherDeltaV, scrape, a.player.time)) {
+        if (b.isState) {
+            if (recordsImpactState(b.state, otherDeltaV, scrape, a.state.time)) {
+                b.state.lastImpactTime = a.state.time;
+                b.state.lastImpactDeltaV = otherDeltaV;
+            }
+        } else if (recordsImpactTraffic(b.traffic, otherDeltaV, scrape, a.player.time)) {
             b.traffic.lastImpactTime = a.player.time;
             b.traffic.lastImpactDeltaV = otherDeltaV;
         }
         applyImpulse(a, x, y, -jx, -jy);
         applyImpulse(b, bx, by, jx, jy);
-        b.traffic.delay = Math.max(b.traffic.delay, Math.max(.21, Math.min(1.72, otherDeltaV * .059)));
-        if (otherDeltaV >= WRECK_DELTA_V) b.traffic.wrecked = true;
-        VehicleState s = a.player;
+        if (b.isState) {
+            b.state.delay = Math.max(b.state.delay, 1.14 * Route.smooth(2.65, 13.2, otherDeltaV));
+            if (otherDeltaV >= WRECK_DELTA_V) { b.state.wrecked = true; b.state.wreckTime = 0; }
+        } else {
+            b.traffic.delay = Math.max(b.traffic.delay, Math.max(.21, Math.min(1.72, otherDeltaV * .059)));
+            if (otherDeltaV >= WRECK_DELTA_V) b.traffic.wrecked = true;
+        }
+        if (!a.isPlayer) return;
+        VehicleState s = a.state;
         if (scrape) s.scrape = Math.max(s.scrape, Route.clamp(Math.abs(speedTangent) * .046, 0, 1));
         if (deltaV < .145 && !scrape) return;
         double dx = nx * depth * .5, dy = ny * depth * .5;

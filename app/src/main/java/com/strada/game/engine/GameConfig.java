@@ -18,6 +18,8 @@ public final class GameConfig {
     public final float volEngine, volRoad, volMusic, volMaster;
     /** Free-drive start station (journey continue), 0 = the pass start. */
     public final double startD;
+    /** Road-race difficulty: 0 = Club, 1 = Pro (race.js). */
+    public final int difficulty;
 
     public GameConfig(boolean mph, boolean leftPedals, boolean sensorSteering, int quality) {
         this(mph, leftPedals, sensorSteering, quality, false, 0, false);
@@ -60,9 +62,10 @@ public final class GameConfig {
         this.volMusic = volMusic;
         this.volMaster = volMaster;
         this.startD = 0;
+        this.difficulty = 0;
     }
 
-    private GameConfig(GameConfig o, double startD) {
+    private GameConfig(GameConfig o, double startD, int difficulty) {
         this.mph = o.mph;
         this.leftPedals = o.leftPedals;
         this.sensorSteering = o.sensorSteering;
@@ -76,9 +79,11 @@ public final class GameConfig {
         this.volMusic = o.volMusic;
         this.volMaster = o.volMaster;
         this.startD = startD;
+        this.difficulty = difficulty;
     }
 
-    public GameConfig withStartD(double startD) { return new GameConfig(this, startD); }
+    public GameConfig withStartD(double startD) { return new GameConfig(this, startD, difficulty); }
+    public GameConfig withDifficulty(int difficulty) { return new GameConfig(this, startD, difficulty); }
 
     public GameConfig withTrial(boolean trial) {
         return new GameConfig(mph, leftPedals, sensorSteering, quality, preferVulkan, carId, trial, race,

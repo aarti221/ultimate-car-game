@@ -18,6 +18,7 @@ javac -d "$OUT" \
   app/src/main/java/com/strada/game/vehicle/VehicleDamage.java \
   app/src/main/java/com/strada/game/vehicle/TrafficSystem.java \
   app/src/main/java/com/strada/game/vehicle/CruiseControl.java \
+  app/src/main/java/com/strada/game/vehicle/RaceManager.java \
   app/src/main/java/com/strada/game/physics/BrakeThermals.java \
   app/src/main/java/com/strada/game/physics/Casing.java \
   app/src/main/java/com/strada/game/physics/RoadDetail.java \
@@ -60,6 +61,7 @@ javac -d "$OUT" \
   app/src/test/java/com/strada/game/engine/IncidentTest.java \
   app/src/test/java/com/strada/game/physics/CollisionTest.java \
   app/src/test/java/com/strada/game/vehicle/CruiseTest.java \
+  app/src/test/java/com/strada/game/vehicle/RaceManagerTest.java \
   app/src/test/java/com/strada/game/input/FeedbackTest.java \
   app/src/test/java/com/strada/game/save/JourneyTest.java \
   app/src/main/java/com/strada/game/world/VergeGround.java \
@@ -132,6 +134,9 @@ java -cp "$OUT" com.strada.game.input.FeedbackTest
 
 echo "== Journey =="
 java -cp "$OUT" com.strada.game.save.JourneyTest
+
+echo "== Race manager =="
+java -cp "$OUT" com.strada.game.vehicle.RaceManagerTest
 
 echo "== Sign data =="
 java -cp "$OUT" com.strada.game.world.SignDataTest

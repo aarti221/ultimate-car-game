@@ -24,6 +24,8 @@ public final class GameEngine {
     public final GameLoop loop = new GameLoop();
     public final PhysicsWorld physics = new PhysicsWorld();
     public final TrafficSystem traffic = new TrafficSystem();
+    /** Physics-driven race opponents (race.js), active in race mode. */
+    public final com.strada.game.vehicle.RaceManager raceManager = new com.strada.game.vehicle.RaceManager();
     public final AudioEngine audio;
     /** Haptic levels (feedback.js), sampled per step and flushed per frame. */
     public final com.strada.game.input.Feedback feedback = new com.strada.game.input.Feedback();
@@ -75,7 +77,8 @@ public final class GameEngine {
         }
         if (race) {
             this.player.mode = "race";
-            traffic.resetRace();
+            raceManager.resetRace(player, config.difficulty);
+            for (com.strada.game.vehicle.TrafficSystem.Car c : traffic.cars()) c.d = -1000;
             resetRace();
         }
         if (!trial && !race && config.startD > 0) {
@@ -189,7 +192,12 @@ public final class GameEngine {
         wasWrecked = player.wrecked;
         world.debris.update(dt);
         if (race) {
-            traffic.updateRace(player, dt);
+            raceManager.step(player, dt);
+            for (VehicleState rival : raceManager.rivals()) {
+                if (Math.abs(rival.d - player.d) <= 5.49) {
+                    com.strada.game.physics.CollisionSystem.vehicleContactState(player, rival, true);
+                }
+            }
             stepRace(dt);
         } else {
             traffic.update(player, dt);
@@ -252,10 +260,7 @@ public final class GameEngine {
         raceAge += dt;
         if (raceFinished) return;
         raceTime += dt;
-        int pos = 1;
-        for (int i = 0; i < 5; i++) {
-            if (traffic.cars()[i].d > player.d) pos++;
-        }
+        int pos = raceManager.place(player);
         racePosition = pos;
         if (pos != lastRacePosition) {
             lastRacePosition = pos;
@@ -375,7 +380,7 @@ public final class GameEngine {
         physics.reset(player);
         journey.begin(player);
         if (race) {
-            traffic.resetRace();
+            raceManager.resetRace(player, config.difficulty);
             resetRace();
         } else {
             traffic.reset(player.d);

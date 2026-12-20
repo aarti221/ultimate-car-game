@@ -18,6 +18,7 @@ public final class SettingsManager {
     private static final String KEY_BEST_TRIAL = "bestTrialSeconds";
     private static final String KEY_BOOKMARK = "roadBookmark";
     private static final String KEY_PLATE_INDEX = "plateIndex";
+    private static final String KEY_DIFFICULTY = "difficulty";
     private static final String KEY_VOL_ENGINE = "volEngine";
     private static final String KEY_VOL_ROAD = "volRoad";
     private static final String KEY_VOL_MUSIC = "volMusic";
@@ -72,6 +73,10 @@ public final class SettingsManager {
     public int bookmark() { return prefs.getInt(KEY_BOOKMARK, 0); }
     public void setBookmark(int d) { prefs.edit().putInt(KEY_BOOKMARK, d).apply(); }
 
+    /** Road-race difficulty: 0 = Club, 1 = Pro (race.js). */
+    public int difficulty() { return Math.max(0, Math.min(1, prefs.getInt(KEY_DIFFICULTY, 0))); }
+    public void setDifficulty(int v) { prefs.edit().putInt(KEY_DIFFICULTY, v).apply(); }
+
     /** Next photo plate in the loading rotation (plates.js). */
     public int plateIndex() { return prefs.getInt(KEY_PLATE_INDEX, 0); }
     public void setPlateIndex(int i) { prefs.edit().putInt(KEY_PLATE_INDEX, i).apply(); }
@@ -95,6 +100,6 @@ public final class SettingsManager {
 
     public GameConfig snapshot() {
         return new GameConfig(mph(), leftPedals(), sensorSteering(), quality(), preferVulkan(), selectedCar(),
-                false, false, volEngine(), volRoad(), volMusic(), volMaster());
+                false, false, volEngine(), volRoad(), volMusic(), volMaster()).withDifficulty(difficulty());
     }
 }

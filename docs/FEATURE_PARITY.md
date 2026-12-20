@@ -70,7 +70,7 @@ Reference: `strada-source/Strada-main/`.
 | P13 | Wreck & recovery | `drive.js`, `incident.js` | `CollisionSystem.java` + `GameEngine.java` | IN PROGRESS | Critical hits (deltaV >= 15) wreck the car with impact capture/slow-motion; traffic cars wreck permanently until recycled. Recovery ported: after the 4.8 s incident the car is repositioned to the nearest clear forward-lane station (backwards search clearing wrecks/traffic), chassis reset clears wreck/damage/wear, speed clamped; manual trial recover costs 3 s. Manual recover button not ported. Device verification pending |
 | P14 | Damage penalties | `drive.js` | `CollisionSystem.java` + `GameEngine.java` | IN PROGRESS | Race/trial time penalties ported (8 s critical, 3 s traffic hit, 1 s barrier, drained into the clocks) via notifyPlayerContact. Device verification pending | |
 | P15 | AI traffic drivers | `traffic.js` | `TrafficSystem.java` | IN PROGRESS | Simplified cruise traffic: same-direction gap keeping, oncoming cars, hurries away when approached, gentle contact drag; original negotiation/junction behaviour not ported |
-| P16 | AI race rivals | `race.js`, `rival.js` | same | NOT STARTED | |
+| P16 | AI race rivals | `race.js`, `rival.js` | `RaceManager.java` + `CollisionSystem.java` | IN PROGRESS | Five full-physics opponents (race.js drivers/pace/plan/navigate: reaction times, corner-braking pace, passing commits, corridor following, wreck repair at rest) on the player simulation, with player/rival SAT contact and Club/Pro difficulty. Device verification pending |
 | P17 | Cruise autopilot | `traffic.js :: cruiseControls` | `CruiseControl.java` + `GameEngine.java` | IN PROGRESS | Planner ported (route-speed ceiling, follow, passing reservation with group/gap checks, lane correction); engage via the CRUISE touch button, any driving input takes over, critical hits disengage; refused in race/trial. Covered by `CruiseTest`. Device verification pending |
 | P18 | Weather grip coupling | `chassis.js`, `ride.js` | same | IN PROGRESS | Weather grip coupling ported; weather selection not wired |
 
@@ -155,7 +155,7 @@ Reference: `strada-source/Strada-main/`.
 | N1 | Fixed 120 Hz simulation, interpolated render | `GameLoop` | IN PROGRESS |
 | N2 | Frustum culling | `WorldManager` | NOT STARTED |
 | N3 | LOD & distance streaming | same | NOT STARTED |
-| N4 | Instancing/batching | `GlesRenderer` | NOT STARTED | Instanced drawing implemented for understory, forest trees, leaves and contact trails (Batches 13/16/19/20); remaining systems still draw per-object. Device verification pending |
+| N4 | Instancing/batching | `GlesRenderer` | IN PROGRESS | Instanced drawing implemented for understory, forest trees, leaves and contact trails (Batches 13/16/19/20); remaining systems still draw per-object. Device verification pending |
 | N5 | Texture compression | `TextureManager` | NOT STARTED |
 | N6 | Dynamic resolution | `GameConfig` | IN PROGRESS | Quality setting now scales the GL surface (Low 0.55x / Medium 0.8x / High native); adaptive thermal scaling still not implemented |
 | N7 | Thermal-aware scaling | same | `GlesRenderer` | IN PROGRESS | Polls PowerManager thermal status (reflective, API-safe) every 90 frames; scales the scene FBO (1.0/0.85/0.7/0.55) and halves speed blur under heat. Device verification pending |

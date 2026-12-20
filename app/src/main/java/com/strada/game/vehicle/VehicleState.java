@@ -55,7 +55,16 @@ public final class VehicleState {
     public double scrape = 0, grinding = 0, damage = 0, bodyWear = 0, alignment = 0, hitTimer = 0;
     public Object contact = null;
     public double lastImpactDeltaV = 0;
+    public double lastImpactTime = -1e9;
     public boolean wrecked = false;
+    /** Brake-reaction delay after contact (contact.js). */
+    public double delay = 0;
+    /** Race finish state for AI opponents (race.js). */
+    public boolean finished = false;
+    public double finishTime = 0;
+    /** Race AI planning state (race.js Opponent). */
+    public int aiSide = 1;
+    public double aiLane = 0, aiTargetLane = 0, aiTargetSpeed = 0, aiCommit = 0;
     /** Accumulated race/trial time penalties (seconds), drained by GameEngine. */
     public double penalty = 0;
     public double wreckTime = 0;
