@@ -18,9 +18,15 @@ class PauseMenu(
     private val onPhoto: () -> Unit = {},
     private val onMusic: () -> Unit = {},
     private val onMute: () -> Unit = {},
+    private val onRecover: () -> Unit = {},
+    private val onCruise: () -> Unit = {},
+    private val onSettings: () -> Unit = {},
 ) : LinearLayout(context) {
     private var musicOn = false
     private var soundOn = true
+    /** Route elevation chart (menu.js route page), toggled by the Route button. */
+    val chart = RouteChartView(context)
+    private val cruiseBtn: Button
     init {
         orientation = VERTICAL
         gravity = Gravity.CENTER
@@ -33,7 +39,14 @@ class PauseMenu(
             textSize = 34f
             gravity = Gravity.CENTER
         })
+        chart.layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, (170 * context.resources.displayMetrics.density).toInt())
+        chart.visibility = View.GONE
+        addView(chart)
         addView(button("Resume") { hide(); onResume() })
+        addView(button("Route map") { chart.visibility = if (chart.visibility == View.VISIBLE) View.GONE else View.VISIBLE })
+        addView(button("Repair") { onRecover() })
+        cruiseBtn = button("Cruise: Off") { onCruise() }
+        addView(cruiseBtn)
         addView(button("Restart") { hide(); onRestart() })
         addView(button("Camera") { hide(); onCamera(); onResume() })
         addView(button("Photo mode") { hide(); onPhoto() })
@@ -49,7 +62,12 @@ class PauseMenu(
             soundBtn.text = if (soundOn) "Sound: On" else "Sound: Off"
         }
         addView(soundBtn)
+        addView(button("Settings") { hide(); onSettings() })
         addView(button("Quit") { onQuit() })
+    }
+
+    fun refreshCruise(on: Boolean) {
+        cruiseBtn.text = if (on) "Cruise: On" else "Cruise: Off"
     }
 
     private fun button(label: String, action: () -> Unit): Button =

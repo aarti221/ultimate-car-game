@@ -27,6 +27,8 @@ public final class GameEngine {
     public final AudioEngine audio;
     /** Haptic levels (feedback.js), sampled per step and flushed per frame. */
     public final com.strada.game.input.Feedback feedback = new com.strada.game.input.Feedback();
+    /** Free-drive road bookmark (journey.js); store attached by GameView. */
+    public final com.strada.game.save.Journey journey = new com.strada.game.save.Journey(null);
     private int prevBurstMask;
 
     private final VehicleState player;
@@ -76,8 +78,14 @@ public final class GameEngine {
             traffic.resetRace();
             resetRace();
         }
+        if (!trial && !race && config.startD > 0) {
+            player.d = config.startD;
+            player.l = 1.786;
+            traffic.reset(player.d);
+        }
         this.physics.reset(player);
         this.world.update(player.d);
+        journey.begin(player);
         player.event = (name, data) -> {
             if (("barrier".equals(name) || "impact".equals(name)) && data instanceof double[]) {
                 double[] a = (double[]) data;
@@ -193,6 +201,10 @@ public final class GameEngine {
         }
         if (player.wrecked && player.wreckTime > Incident.WRECK_DURATION) recover();
         if (trial) stepTrial(dt);
+        if (!race && !trial) {
+            journey.checkpoint(player);
+            if (player.d >= com.strada.game.world.Route.LENGTH - 10) journey.finish(player);
+        }
         world.update(player.d, com.strada.game.world.Route.heading(player.d) + player.yaw,
                 player.vel, dt);
         audio.drive(player, traffic, world.weather.rain, world.weather.wetness);
@@ -357,10 +369,11 @@ public final class GameEngine {
     }
 
     public void restart() {
-        player.d = 0;
-        player.l = 1.38;
+        player.d = config.startD;
+        player.l = config.startD > 0 && !race && !trial ? 1.786 : 1.38;
         player.mode = "drive";
         physics.reset(player);
+        journey.begin(player);
         if (race) {
             traffic.resetRace();
             resetRace();

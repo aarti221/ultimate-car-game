@@ -16,6 +16,8 @@ public final class GameConfig {
     public final boolean race;
     /** Audio mix (0..1): engine layer, road layer, music, master. */
     public final float volEngine, volRoad, volMusic, volMaster;
+    /** Free-drive start station (journey continue), 0 = the pass start. */
+    public final double startD;
 
     public GameConfig(boolean mph, boolean leftPedals, boolean sensorSteering, int quality) {
         this(mph, leftPedals, sensorSteering, quality, false, 0, false);
@@ -57,7 +59,26 @@ public final class GameConfig {
         this.volRoad = volRoad;
         this.volMusic = volMusic;
         this.volMaster = volMaster;
+        this.startD = 0;
     }
+
+    private GameConfig(GameConfig o, double startD) {
+        this.mph = o.mph;
+        this.leftPedals = o.leftPedals;
+        this.sensorSteering = o.sensorSteering;
+        this.quality = o.quality;
+        this.preferVulkan = o.preferVulkan;
+        this.carId = o.carId;
+        this.trial = o.trial;
+        this.race = o.race;
+        this.volEngine = o.volEngine;
+        this.volRoad = o.volRoad;
+        this.volMusic = o.volMusic;
+        this.volMaster = o.volMaster;
+        this.startD = startD;
+    }
+
+    public GameConfig withStartD(double startD) { return new GameConfig(this, startD); }
 
     public GameConfig withTrial(boolean trial) {
         return new GameConfig(mph, leftPedals, sensorSteering, quality, preferVulkan, carId, trial, race,

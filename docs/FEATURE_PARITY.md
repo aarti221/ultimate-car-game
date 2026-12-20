@@ -93,7 +93,7 @@ Reference: `strada-source/Strada-main/`.
 | G3 | Road race (6 cars) | `race.js` | `GameEngine` race mode + `TrafficSystem` | IN PROGRESS | Simplified 6-car road race: staggered grid start, five AI rivals with cruise speeds and gap keeping, live position (P1-P6) flashes and finish position/time. Race lifecycle, grids presentation and rival behaviours from race.js/rival.js not ported |
 | G4 | Private two-driver drive | `duo.js`, `private-link.js`, `server/` | same | NOT STARTED |
 | G5 | Sectors and split notices | `sectors.js` | `GameEngine` + HUD | IN PROGRESS | Split flashes on the HUD warning line (sector name + time) and finish/best notices; full split board not ported |
-| G6 | Journey bookmark/checkpoint | `journey.js` | `SaveManager` | NOT STARTED |
+| G6 | Journey bookmark/checkpoint | `journey.js` | `Journey.java` + `GameEngine.java` | IN PROGRESS | Bookmark checkpointing ported (180 m spacing, wear/yaw/hit guards, free-drive only, cleared on finishing the pass without erasing a separate long drive); MainMenu offers Continue journey at the bookmark with fresh traffic. Covered by `JourneyTest`. Device verification pending |
 | G7 | Settings & garage persistence | `main.js`, `settings.js` | `SettingsManager` | TESTED | Persistence written; golden vectors verified; not device-tested 
 | G8 | Photo plates loading gallery | `plates.js` | `MainMenu` loading | NOT STARTED |
 
@@ -117,10 +117,10 @@ Reference: `strada-source/Strada-main/`.
 | --- | --- | --- | --- | --- |
 | U1 | Loading screen + plates | `index.html`, `plates.js` | `MainActivity` | NOT STARTED |
 | U2 | Main menu | `menu.js` | `MainMenu.kt` | IN PROGRESS | Native menu written; not built 
-| U3 | Pause menu | `menu.js` | `PauseMenu.kt` | NOT STARTED |
+| U3 | Pause menu | `menu.js` | `PauseMenu.kt` | IN PROGRESS | Pause overlay with resume, route map, repair, cruise toggle, restart, camera, photo mode, music/sound toggles, settings and quit. Mid-drive car change, controls page, race standings and duo entries from the original page are not ported. Device verification pending |
 | U4 | Settings (video/driving/view/audio/touch) | `settings.js` | `SettingsScreen.kt` | IN PROGRESS | Settings dialog written; not built 
-| U5 | Garage / car selection | `menu.js`, `menu` garage | same | NOT STARTED |
-| U6 | Route / location menu | `menu.js` | same | NOT STARTED |
+| U5 | Garage / car selection | `menu.js`, `menu` garage | `MainMenu.kt` | IN PROGRESS | Garage dialog with per-car stats (power/weight/top speed/grip/gears/redline), prev/next selection persisted, and livery/finish/rim design groups bound to the same persisted choices as Settings. Orbit 3D car preview not ported. Device verification pending |
+| U6 | Route / location menu | `menu.js` | `RouteChartView.kt` | IN PROGRESS | Elevation chart port of drawRoute (altitude profile, bridge/tunnel station bars, km/mi markers, driven portion, bookmark diamond, player ring) shown from the pause menu Route map toggle. Lookouts/viewpoint pages not ported. Device verification pending |
 | U7 | HUD: speed, tach, gear, assists | `hud.js`, `instruments.js` | `HUD.kt` | IN PROGRESS | HUD view written; not built 
 | U8 | HUD: minimap & route progress | `chart.js`, `navigation.js` | `HUD.kt` | IN PROGRESS | Minimap route outline with player dot by progress plus top progress bar exist in the HUD; the detailed route chart (towns/sectors) and navigation guidance of the original are simplified. Device verification pending |
 | U9 | HUD: tyre/brake warnings | `hud.js`, `casing.js` | `GlesRenderer.java` + `HUD.kt` | IN PROGRESS | Warning text/priority ported: recovering countdown > per-corner tyre burst/losing-pressure (casing.js tyreMessage) > brake temperature high (fade hysteresis) > engine damage > wheel damage. Axle diagram and tap-to-repair affordance not ported. Device verification pending |

@@ -122,6 +122,7 @@ class GameActivity : Activity() {
     companion object {
         const val EXTRA_TRIAL = "com.strada.game.TRIAL"
         const val EXTRA_RACE = "com.strada.game.RACE"
+        const val EXTRA_START_D = "com.strada.game.START_D"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -129,7 +130,8 @@ class GameActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val trial = intent?.getBooleanExtra(EXTRA_TRIAL, false) ?: false
         val race = intent?.getBooleanExtra(EXTRA_RACE, false) ?: false
-        game = GameView(this, SettingsManager(this).snapshot().withModes(trial, race))
+        val startD = intent?.getDoubleExtra(EXTRA_START_D, 0.0) ?: 0.0
+        game = GameView(this, SettingsManager(this).snapshot().withModes(trial, race).withStartD(startD))
         setContentView(game)
         hideSystemUi()
     }

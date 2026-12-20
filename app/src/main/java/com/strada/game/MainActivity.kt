@@ -16,9 +16,10 @@ class MainActivity : Activity() {
             MainMenu(
                 this,
                 settings,
-                onDrive = {
+                onDrive = { startD ->
                     startActivity(Intent(this, GameActivity::class.java)
-                        .putExtra(GameActivity.EXTRA_TRIAL, false))
+                        .putExtra(GameActivity.EXTRA_TRIAL, false)
+                        .putExtra(GameActivity.EXTRA_START_D, startD))
                 },
                 onTrial = {
                     startActivity(Intent(this, GameActivity::class.java)

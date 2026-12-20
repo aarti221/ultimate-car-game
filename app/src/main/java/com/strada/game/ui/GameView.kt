@@ -11,6 +11,8 @@ import com.strada.game.graphics.GlesRenderer
 import com.strada.game.graphics.VulkanRenderer
 import com.strada.game.input.InputManager
 import com.strada.game.input.SensorController
+import com.strada.game.save.Journey
+import com.strada.game.save.SettingsManager
 
 /**
  * Composes the game surface and its native overlays: GL view, HUD, touch
@@ -32,6 +34,13 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
 
     init {
         touch.leftPedals = config.leftPedals
+        val journeySettings = SettingsManager(context)
+        engine.journey.setStore(object : Journey.Store {
+            override fun get(): Int = journeySettings.bookmark()
+            override fun put(d: Int) = journeySettings.setBookmark(d)
+            override fun clear() = journeySettings.setBookmark(0)
+        })
+        engine.journey.begin(engine.player())
         if (config.carId != engine.player().carId) engine.selectCar(config.carId)
         // Quality now drives the GL surface resolution (Low/Medium/High).
         val scale = when (config.quality) { 0 -> 0.55f; 2 -> 1.0f; else -> 0.8f }
@@ -61,7 +70,13 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
         addView(touch, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         pauseMenu = PauseMenu(context, ::resume, ::restart, ::quit,
             onCamera = ::cycleCamera, onPhoto = ::enterPhoto,
-            onMusic = { audio.toggleMusic() }, onMute = { audio.setMuted(!audio.muted()) })
+            onMusic = { audio.toggleMusic() }, onMute = { audio.setMuted(!audio.muted()) },
+            onRecover = { engine.recover(); pauseMenu.refreshCruise(engine.player().autopilot) },
+            onCruise = { engine.toggleCruise(); pauseMenu.refreshCruise(engine.player().autopilot) },
+            onSettings = {
+                val activity = context as? android.app.Activity
+                if (activity != null) SettingsScreen.show(activity, SettingsManager(context))
+            })
         addView(pauseMenu, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         // Transparent tap catcher used only in photo mode (tap = shoot).
         photoTapView = android.view.View(context).apply {
@@ -111,7 +126,13 @@ class GameView(context: Context, config: GameConfig) : FrameLayout(context) {
             exitPhoto()
             return true
         }
-        if (paused) { resume(); pauseMenu.hide() } else { pause(); pauseMenu.show() }
+        if (paused) { resume(); pauseMenu.hide() } else {
+            pause()
+            pauseMenu.chart.setState(
+                engine.player().d, engine.journey.saved(), config.mph)
+            pauseMenu.refreshCruise(engine.player().autopilot)
+            pauseMenu.show()
+        }
         return paused
     }
 
