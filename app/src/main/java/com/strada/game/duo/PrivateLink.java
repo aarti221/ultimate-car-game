@@ -19,10 +19,11 @@ public final class PrivateLink {
         public long start;
         public long expires;
         public long seen;
-        public boolean setup;
+        public Object setup;
         public int pin;
         public String signal;
         public String frame;
+        public String mine;
     }
 
     /** One outstanding direct-connection route (WebRTC data channel). */
@@ -282,9 +283,9 @@ public final class PrivateLink {
         hooks.changed();
     }
 
-    private boolean setup;
+    private Object setup;
 
-    public boolean setup() {
+    public Object setup() {
         return setup;
     }
 

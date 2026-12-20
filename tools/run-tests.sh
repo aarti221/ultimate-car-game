@@ -39,6 +39,9 @@ javac -d "$OUT" \
   app/src/main/java/com/strada/game/duo/InviteCode.java \
   app/src/main/java/com/strada/game/duo/SignalCipher.java \
   app/src/main/java/com/strada/game/duo/PrivateLink.java \
+  app/src/main/java/com/strada/game/duo/Json.java \
+  app/src/main/java/com/strada/game/duo/RelayTransport.java \
+  tools/relay/DriveRelay.java \
   app/src/main/java/com/strada/game/graphics/CarMeshData.java \
   app/src/main/java/com/strada/game/graphics/Pnt5Data.java \
   app/src/main/java/com/strada/game/graphics/Ser1Data.java \
@@ -55,6 +58,7 @@ javac -d "$OUT" \
   app/src/test/java/com/strada/game/graphics/FrustumTest.java \
   app/src/test/java/com/strada/game/duo/InviteCodeTest.java \
   app/src/test/java/com/strada/game/duo/PrivateLinkTest.java \
+  app/src/test/java/com/strada/game/duo/DriveLinkTest.java \
   app/src/test/java/com/strada/game/graphics/BedDataTest.java \
   app/src/main/java/com/strada/game/world/SiteData.java \
   app/src/test/java/com/strada/game/world/SiteDataTest.java \
@@ -107,6 +111,9 @@ java -cp "$OUT" com.strada.game.duo.InviteCodeTest
 
 echo "== Private link =="
 java -cp "$OUT" com.strada.game.duo.PrivateLinkTest
+
+echo "== Drive link =="
+java -cp "$OUT" com.strada.game.duo.DriveLinkTest
 
 echo "== Route =="
 java -cp "$OUT" com.strada.game.world.RouteGoldenTest
