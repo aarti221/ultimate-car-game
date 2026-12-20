@@ -122,11 +122,11 @@ Reference: `strada-source/Strada-main/`.
 | U5 | Garage / car selection | `menu.js`, `menu` garage | same | NOT STARTED |
 | U6 | Route / location menu | `menu.js` | same | NOT STARTED |
 | U7 | HUD: speed, tach, gear, assists | `hud.js`, `instruments.js` | `HUD.kt` | IN PROGRESS | HUD view written; not built 
-| U8 | HUD: minimap & route progress | `chart.js`, `navigation.js` | same | NOT STARTED |
-| U9 | HUD: tyre/brake warnings | `hud.js`, `casing.js` | same | NOT STARTED |
+| U8 | HUD: minimap & route progress | `chart.js`, `navigation.js` | `HUD.kt` | IN PROGRESS | Minimap route outline with player dot by progress plus top progress bar exist in the HUD; the detailed route chart (towns/sectors) and navigation guidance of the original are simplified. Device verification pending |
+| U9 | HUD: tyre/brake warnings | `hud.js`, `casing.js` | `GlesRenderer.java` + `HUD.kt` | IN PROGRESS | Warning text/priority ported: recovering countdown > per-corner tyre burst/losing-pressure (casing.js tyreMessage) > brake temperature high (fade hysteresis) > engine damage > wheel damage. Axle diagram and tap-to-repair affordance not ported. Device verification pending |
 | U10 | Touch controls (slider/buttons, pedal side, size, contrast) | `touch.js` | `TouchControls.kt` | IN PROGRESS | Touch controls written; not built 
 | U11 | Haptic feedback | `feedback.js` | `Feedback.java` + `GlesRenderer.java` | IN PROGRESS | Level model ported (impact/blowout pulses, joint/edge/tyre/ABS/shift/flat running rumble with original decays and 46 ms flush cadence); single phone actuator plays the stronger channel as a 63 ms pulse, gated by Settings → Input → Haptic feedback. Covered by `FeedbackTest`. Device verification pending |
-| U12 | Controller support | `input.js` | same | NOT STARTED |
+| U12 | Controller support | `input.js` | `GameActivity.kt` + `InputManager.java` | IN PROGRESS | Keyboard (WASD/arrows/d-pad, Space handbrake, Q/E look, B rear, Esc pause, C camera, V cruise, R recover, P photo) and standard gamepad (left stick steering with the original dead zone, LT/RT analog brake/throttle, A handbrake, right stick look, RY rear view, Y camera, X recover, Mode cruise, Start pause) merged over touch input. Manual-gearbox paddle keys await the gearbox UI. Device verification pending |
 | U13 | Fullscreen/immersion | browser fullscreen | Android immersive | IN PROGRESS | `GameActivity` hides system bars with transient-swipe behaviour (API 30+) / immersive-sticky fallback, re-hidden on resume, plus FLAG_KEEP_SCREEN_ON. Device verification pending |
 
 ## Rendering
@@ -160,5 +160,5 @@ Reference: `strada-source/Strada-main/`.
 | N6 | Dynamic resolution | `GameConfig` | IN PROGRESS | Quality setting now scales the GL surface (Low 0.55x / Medium 0.8x / High native); adaptive thermal scaling still not implemented |
 | N7 | Thermal-aware scaling | same | `GlesRenderer` | IN PROGRESS | Polls PowerManager thermal status (reflective, API-safe) every 90 frames; scales the scene FBO (1.0/0.85/0.7/0.55) and halves speed blur under heat. Device verification pending |
 | N8 | Lifecycle (pause/resume/context loss) | `GameActivity` | IN PROGRESS |
-| N9 | Gyroscope steering (optional) | `SensorController` | NOT STARTED |
+| N9 | Gyroscope steering (optional) | `SensorController` | `SensorController.java` | IN PROGRESS | Accelerometer tilt steering with neutral capture and smoothing, gated by Settings → Input → Tilt steering (experimental); merged under touch/keyboard/gamepad steering. Device verification pending |
 | N10 | Save/load | `SaveManager` | IN PROGRESS |

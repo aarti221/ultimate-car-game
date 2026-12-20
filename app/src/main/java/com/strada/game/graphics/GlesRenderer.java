@@ -981,18 +981,44 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         return warningFor(p);
     }
 
-    /** HUD warning from the ride model: burst > faded brakes > tyre > damage. */
-    private static String warningFor(VehicleState p) {
+    private static final String[] WHEEL_LABELS = {"Front left", "Front right", "Rear left", "Rear right"};
+    private boolean brakeHot;
+
+    /** casing.js tyreMessage: burst corners by name, else lowest-pressure wheel. */
+    private static String tyreMessage(VehicleState p) {
         VehicleState.Ride ride = p.ride;
-        if (ride == null) return null;
-        if (ride.burstMask != 0) return "TYRE BURST";
-        if (ride.frontFade > .35 || ride.rearFade > .35) return "BRAKES FADED";
-        if (ride.wheels != null) {
-            for (VehicleState.Wheel w : ride.wheels) {
-                if (w != null && w.pressure > 0 && w.pressure < .72) return "LOW TYRE PRESSURE";
+        if (ride == null || ride.wheels == null) return null;
+        int low = -1, count = 0, index = 0;
+        for (int i = 0; i < 4; i++) {
+            VehicleState.Wheel w = ride.wheels[i];
+            if (w == null) continue;
+            if (w.burst) { index = i; count++; }
+            else if (w.pressure < .81 && (low < 0 || w.pressure < ride.wheels[low].pressure)) low = i;
+        }
+        if (count > 0) return count == 1 ? WHEEL_LABELS[index] + " tyre burst" : count + " tyres burst";
+        return low >= 0 ? WHEEL_LABELS[low] + " losing pressure" : null;
+    }
+
+    /** hud.js note priority: recovering > tyre > brake temperature > engine/wheel damage. */
+    private String warningFor(VehicleState p) {
+        if (p.wrecked) {
+            long secs = Math.max(1, (long) Math.ceil(
+                    com.strada.game.engine.Incident.timeToRepair(p, false, false)));
+            return "Recovering in " + secs + " s";
+        }
+        String tyre = tyreMessage(p);
+        if (tyre != null) return tyre.toUpperCase(java.util.Locale.ROOT);
+        if (p.ride != null) {
+            double fade = Math.max(p.ride.frontFade, p.ride.rearFade);
+            brakeHot = fade > (brakeHot ? .054 : .124);
+        }
+        if (brakeHot) return "BRAKE TEMPERATURE HIGH";
+        if (p.engineDamage > .27) return "ENGINE DAMAGE";
+        if (p.ride != null) {
+            for (int i = 0; i < 4; i++) {
+                if (p.tyreDamage[i] > .38) return "WHEEL DAMAGE";
             }
         }
-        if (p.damage > .35) return "VEHICLE DAMAGE";
         return null;
     }
 
