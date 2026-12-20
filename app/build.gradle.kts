@@ -50,5 +50,11 @@ android {
     ndkVersion = "27.0.12077973"
 }
 
+dependencies {
+    // WebRTC data channel for the private two-driver drive (duo.js port).
+    // The STUN-only, unreliable 'strada1' channel needs no audio/video code.
+    implementation("io.getstream:stream-webrtc-android:1.3.10")
+}
+
 // The simulation core is plain Java; run its golden-vector checks as part of
 // the JVM test task once JUnit is available. Here they run via tools/run-tests.sh.
