@@ -34,7 +34,7 @@ Reference: `strada-source/Strada-main/`.
 | W20 | Distant mountains/coast | `riva.js`, `promontorio.js` | `CrinaleSystem.java` + promontorio in `BasinSystem` | IN PROGRESS | Distant ridge grid ported and promontorio headland tiles drawn; riva coast system not ported |
 | W21 | Sky, fog, sun cycle | `light.js`, `renderer.js` | `LightingSystem.java` + `SkyShader.java` | IN PROGRESS | Exact LightRig cycle ported (style blend by route distance, fixed azimuth, elevation/key/bounce/mist mixes, cover greying, sea gate, range shift) and the panorama sky dome (luce/tramonto cloud volumes, aretes mountain skyline with snow/mist, sun disc/corona). Below-horizon lake reflection substituted with mist (R6 mirror pending); linear fog range derived from the exponential aerial thickness. Device verification pending |
 | W22 | Weather (rain, cloud, wetness) | `climate.js`, `weather.js` | `WeatherSystem.java` + rain/light | IN PROGRESS | Climate curves drive grip, rain streaks, wet-road spec and light dimming; weather-mode selection UI not wired |
-| W23 | 80 m streamed packets | `landscape.js` | `WorldManager.java` | NOT STARTED | |
+| W23 | 80 m streamed packets | `landscape.js` | `WorldManager.java` | NOT STARTED | Worker packet model (one-at-a-time queueing, ahead/forest/rear windows) not ported; 80 m chunk streaming is in place for trees/understory/villages |
 
 ## Vehicles
 
@@ -153,10 +153,10 @@ Reference: `strada-source/Strada-main/`.
 | # | Feature | Native | Status |
 | --- | --- | --- | --- |
 | N1 | Fixed 120 Hz simulation, interpolated render | `GameLoop` | IN PROGRESS |
-| N2 | Frustum culling | `WorldManager` | NOT STARTED |
-| N3 | LOD & distance streaming | same | NOT STARTED |
+| N2 | Frustum culling | `WorldManager` | NOT STARTED | Per-instance culling is covered by the ported chunk windows and distance filters; a clip-space frustum pass is not implemented because the Mat4.multiply MVP product does not yet produce correct clip transforms |
+| N3 | LOD & distance streaming | same | IN PROGRESS | 80 m chunk streaming formalized (Route.CHUNK = 80 m; TreeSystem center±1 det / center-2..+10 poster windows, UnderstorySystem center±1; terrain skirt windowed rebuild); per-system LOD detail fades not ported |
 | N4 | Instancing/batching | `GlesRenderer` | IN PROGRESS | Instanced drawing implemented for understory, forest trees, leaves and contact trails (Batches 13/16/19/20); remaining systems still draw per-object. Device verification pending |
-| N5 | Texture compression | `TextureManager` | NOT STARTED |
+| N5 | Texture compression | `TextureManager` | IN PROGRESS | Decoded bitmaps are capped at 1024 px on the longest edge (TextureCap + TextureManager downsample); ETC2/3 GPU compression unavailable without an NDK (minSdk 26) |
 | N6 | Dynamic resolution | `GameConfig` | IN PROGRESS | Quality setting now scales the GL surface (Low 0.55x / Medium 0.8x / High native); adaptive thermal scaling still not implemented |
 | N7 | Thermal-aware scaling | same | `GlesRenderer` | IN PROGRESS | Polls PowerManager thermal status (reflective, API-safe) every 90 frames; scales the scene FBO (1.0/0.85/0.7/0.55) and halves speed blur under heat. Device verification pending |
 | N8 | Lifecycle (pause/resume/context loss) | `GameActivity` | IN PROGRESS |

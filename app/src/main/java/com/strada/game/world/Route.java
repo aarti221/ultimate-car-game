@@ -20,6 +20,7 @@ public final class Route {
     public static final double TAU = Math.PI * 2;
     public static final double LENGTH = 24000;
     public static final double STAGE = 4000;
+    /** Streaming chunk size: 80 m (the original landscape.js packet step). */
     public static final double CHUNK = 80;
     public static final double PAVE = 4.25;
     public static final double RAIL = 4.68;

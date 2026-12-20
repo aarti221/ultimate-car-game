@@ -17,7 +17,12 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Road forest (nature.js + vegetation.js): the five detailed tree
+ * Road forest (nature.js + vegetation.js). Instance chunks are the
+ * 80 m {@link Route#CHUNK} survey chunks; the instance window is
+ * center±1 chunks for detailed specimens and center-2..center+10 for
+ * poster cards (the original's ahead/forest/rear windows).
+ *
+ * The five detailed tree
  * specimens from pass.bin (Oak/Maple/Birch/Fir/Cypress) instanced near
  * the car, handing off to treeline poster cards (growth id 17) across
  * the valley, with the original wind sway, distance keep-dithering and

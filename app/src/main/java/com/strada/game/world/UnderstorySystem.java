@@ -21,9 +21,10 @@ import java.util.Map;
  * same three Blender specimens (Felce fern, Rovo bramble, Epilobio
  * willowherb) planted by a faithful port of the survey-side
  * {@code underplant()} for the 80 m chunk at the player and its
- * neighbours, drawn as GPU instances (max 116 per species, the original
- * cap) with the original wind-bend vertex shader, range fade toward the
- * tuft root, and two-sided blade lighting.
+ * neighbours (center±1 chunk window), drawn as GPU instances (max
+ * 116 per species, the original cap) with the original wind-bend
+ * vertex shader, range fade toward the tuft root, and two-sided blade
+ * lighting.
  *
  * <p>Ported: SOT1 specimens, placement seeds/order (mulberry32 streams
  * identical to the original), clearing rules, creek strand following,

@@ -32,6 +32,7 @@ javac -d "$OUT" \
   app/src/main/java/com/strada/game/input/Feedback.java \
   app/src/main/java/com/strada/game/save/Journey.java \
   app/src/main/java/com/strada/game/graphics/Mat4.java \
+  app/src/main/java/com/strada/game/graphics/TextureCap.java \
   app/src/main/java/com/strada/game/graphics/CarMeshData.java \
   app/src/main/java/com/strada/game/graphics/Pnt5Data.java \
   app/src/main/java/com/strada/game/graphics/Ser1Data.java \
@@ -44,6 +45,7 @@ javac -d "$OUT" \
   app/src/test/java/com/strada/game/graphics/BridgeTunnelDataTest.java \
   app/src/test/java/com/strada/game/graphics/Ser1DataTest.java \
   app/src/test/java/com/strada/game/graphics/LagoDataTest.java \
+  app/src/test/java/com/strada/game/graphics/TextureCapTest.java \
   app/src/test/java/com/strada/game/graphics/BedDataTest.java \
   app/src/main/java/com/strada/game/world/SiteData.java \
   app/src/test/java/com/strada/game/world/SiteDataTest.java \
@@ -134,6 +136,9 @@ java -cp "$OUT" com.strada.game.input.FeedbackTest
 
 echo "== Journey =="
 java -cp "$OUT" com.strada.game.save.JourneyTest
+
+echo "== Texture cap =="
+java -cp "$OUT" com.strada.game.graphics.TextureCapTest
 
 echo "== Race manager =="
 java -cp "$OUT" com.strada.game.vehicle.RaceManagerTest

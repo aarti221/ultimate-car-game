@@ -28,6 +28,14 @@ public final class TextureManager {
             throw new IllegalStateException("Missing texture " + path, e);
         }
         if (bitmap == null) throw new IllegalStateException("Unreadable texture " + path);
+        // N5: cap the decoded bitmap size; ETC2/3 is not available without an NDK.
+        if (TextureCap.oversized(bitmap.getWidth(), bitmap.getHeight())) {
+            int factor = TextureCap.scaleFactor(bitmap.getWidth(), bitmap.getHeight());
+            Bitmap scaled = Bitmap.createScaledBitmap(bitmap, bitmap.getWidth() / factor,
+                    bitmap.getHeight() / factor, true);
+            bitmap.recycle();
+            bitmap = scaled;
+        }
         int[] ids = new int[1];
         GLES30.glGenTextures(1, ids, 0);
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, ids[0]);
