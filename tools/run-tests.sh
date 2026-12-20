@@ -35,6 +35,8 @@ javac -d "$OUT" \
   app/src/test/java/com/strada/game/graphics/Mat4Test.java \
   app/src/main/java/com/strada/game/graphics/TextureCap.java \
   app/src/main/java/com/strada/game/graphics/Frustum.java \
+  app/src/main/java/com/strada/game/duo/InviteCode.java \
+  app/src/main/java/com/strada/game/duo/SignalCipher.java \
   app/src/main/java/com/strada/game/graphics/CarMeshData.java \
   app/src/main/java/com/strada/game/graphics/Pnt5Data.java \
   app/src/main/java/com/strada/game/graphics/Ser1Data.java \
@@ -49,6 +51,7 @@ javac -d "$OUT" \
   app/src/test/java/com/strada/game/graphics/LagoDataTest.java \
   app/src/test/java/com/strada/game/graphics/TextureCapTest.java \
   app/src/test/java/com/strada/game/graphics/FrustumTest.java \
+  app/src/test/java/com/strada/game/duo/InviteCodeTest.java \
   app/src/test/java/com/strada/game/graphics/BedDataTest.java \
   app/src/main/java/com/strada/game/world/SiteData.java \
   app/src/test/java/com/strada/game/world/SiteDataTest.java \
@@ -91,6 +94,9 @@ java -cp "$OUT" com.strada.game.graphics.Mat4Test
 
 echo "== Frustum =="
 java -cp "$OUT" com.strada.game.graphics.FrustumTest
+
+echo "== Invite code =="
+java -cp "$OUT" com.strada.game.duo.InviteCodeTest
 
 echo "== Route =="
 java -cp "$OUT" com.strada.game.world.RouteGoldenTest
