@@ -81,7 +81,15 @@ public final class RoadShader {
               float rear=smoothstep(-.446,.446,q.x);
               return tail*mix(bulbs.z,bulbs.w,rear)+head*cone*mix(bulbs.x,bulbs.y,project);
             }
-            vec3 envMap(vec3 R,float blur){
+            uniform sampler2D uMirrorMap;
+            uniform mat4 uMirrorVP;
+            uniform float uMirrorReady;
+            vec3 envMap(vec3 R,float blur,vec3 world){
+              if(uMirrorReady>.5){
+                vec4 clip=uMirrorVP*vec4(world,1.);
+                vec2 muv=clamp(clip.xy/max(clip.w,.0001)*.5+.5,vec2(.002),vec2(.998));
+                return textureLod(uMirrorMap,muv,clamp(blur*1.4,0.,3.)).rgb;
+              }
               vec3 zenith=mix(uAmbient*1.7,uSunColor*.45,.4);
               vec3 col=mix(uFogColor*.92,zenith,smoothstep(-.08,.65,R.y));
               col+=uSunColor*pow(sat(dot(R,uLightDir)),24.)*.85;
@@ -188,7 +196,7 @@ public final class RoadShader {
               float fres=pow(1.-sat(dot(norm,v)),3.16);
               vec3 R=reflect(-v,nr);
               float lod=.29+rough*2.33;
-              vec3 env=envMap(R,lod*1.4);
+              vec3 env=envMap(R,lod*1.4,P);
               float reflectivity=(.033+fres*.316)*moisture+(.31+.36*fres)*puddle+.036*fres;
               reflectivity*=(1.-lines*.34)*smoothstep(0.,.135,uDamp);
               reflectivity*=(1.-.61*shoulder)*(1.-smoothstep(75.,201.,dist));

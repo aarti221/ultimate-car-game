@@ -41,6 +41,10 @@ public final class WorldManager {
     /** Render-target height and projection[5], for the rope's wire width. */
     public int viewportHeight = 720;
     public float proj11 = 1f;
+    /** Mirror capture texture/VP set by the renderer each frame (R6). */
+    public int mirrorTex;
+    public float[] mirrorVP;
+    public boolean mirrorReady;
 
     public void init(android.content.res.AssetManager assets) {
         road.init(assets);
@@ -318,6 +322,9 @@ public final class WorldManager {
         float[] playerDir = {(float) Math.sin(hd), 0f, (float) -Math.cos(hd)};
         road.shadowVP = lightVP;
         road.shadowEnabled = shadowEnabled;
+        road.mirrorTex = mirrorTex;
+        road.mirrorVP = mirrorVP;
+        road.mirrorReady = mirrorReady;
         road.draw(viewProjection, eye, environment.light, focusD, clock, damp, rain,
                 under, timedRun, brake, lamps, playerPos, playerDir, (float) focusD);
     }

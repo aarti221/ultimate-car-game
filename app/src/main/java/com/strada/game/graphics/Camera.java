@@ -280,9 +280,23 @@ public final class Camera {
         Mat4.multiply(viewProjection, projection, view);
     }
 
-    public float[] view() { return view; }
-    public float[] projection() { return projection; }
-    public float[] viewProjection() { return viewProjection; }
-    public float[] eye() { return eye; }
+    // Capture-pass override (mirror/probe renders swap the active camera).
+    private float[] overrideVP, overrideView, overrideProj, overrideEye;
+
+    public void setCaptureOverride(float[] vp, float[] view, float[] proj, float[] eye) {
+        overrideVP = vp;
+        overrideView = view;
+        overrideProj = proj;
+        overrideEye = eye;
+    }
+
+    public void clearCaptureOverride() {
+        overrideVP = overrideView = overrideProj = overrideEye = null;
+    }
+
+    public float[] view() { return overrideView != null ? overrideView : view; }
+    public float[] projection() { return overrideProj != null ? overrideProj : projection; }
+    public float[] viewProjection() { return overrideVP != null ? overrideVP : viewProjection; }
+    public float[] eye() { return overrideEye != null ? overrideEye : eye; }
     public float aspect() { return aspect; }
 }

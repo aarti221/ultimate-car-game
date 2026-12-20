@@ -93,7 +93,10 @@ public final class MotorShader {
               float bias=clamp(.002*(1.1-dot(n,uLightDir)),.0004,.004);
               return proj.z-bias>depth?.3:1.;
             }
+            uniform samplerCube uProbe;
+            uniform float uProbeReady;
             vec3 envMap(vec3 R,float blur){
+              if(uProbeReady>.5)return textureLod(uProbe,R,blur).rgb;
               vec3 zenith=mix(uAmbient*1.7,uSunColor*.45,.4);
               vec3 col=mix(uFogColor*.92,zenith,smoothstep(-.08,.65,R.y));
               col+=uSunColor*pow(sat(dot(R,uLightDir)),24.)*.85;
@@ -494,7 +497,16 @@ public final class MotorShader {
               float f=pow5(1.-nv);
               vec3 R=reflect(-V,N);
               float blur=m==6||m==3||m>=18?3.5:m==15?1.64:m==0?.07:0.;
-              vec3 env=envMap(R,blur);
+              vec3 ref=R;
+              if(uLite<.5){
+                vec3 pole=uPlayerPos+vec3(0.,1.224,0.);
+                vec3 relief=P-pole;
+                vec3 shell=vec3(9.2,12.7,14.);
+                vec3 reach=(shell-sign(R)*relief)/max(vec3(.003),abs(R));
+                float hit=min(min(reach.x,reach.y),reach.z);
+                ref=normalize(relief*.72+R*max(3.,hit));
+              }
+              vec3 env=envMap(ref,blur);
               float envY=dot(env,vec3(.317,.569,.114));
               float spec=.041+.20*clear+.508*metal;
               if(m==0)spec=.306+.057*uDamp;

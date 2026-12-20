@@ -329,6 +329,9 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             deletePostTargets();
         } catch (RuntimeException ignored) { }
         try {
+            deleteCaptureTargets();
+        } catch (RuntimeException ignored) { }
+        try {
             if (postProgram != null) postProgram.dispose();
         } catch (RuntimeException ignored) { }
         postProgram = null;
@@ -583,6 +586,223 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         }
     }
 
+    // Capture targets for road mirror (R6) and paint cube probe (R7).
+    private int mirrorFbo, mirrorTex, mirrorDepthRb, cubeFbo, cubeTex, cubeDepthRb;
+    private int captureW, captureH, cubeSize;
+    private boolean captureReady, probeReady;
+    private int probeStep, probeCarId = -1;
+    private double probeStampD = -10000;
+    private int frameCount;
+    private static final int[] PROBE_SEQ = {2, 4, 0, 5, 2, 1, 4, 3};
+
+    private void ensureCaptureTargets() {
+        int mw = Math.max(160, (effWidth > 0 ? effWidth : width) / 2);
+        int mh = Math.max(90, (effHeight > 0 ? effHeight : height) / 2);
+        int cs = engine.config.quality == 0 ? 192 : engine.config.quality == 2 ? 320 : 256;
+        if (captureReady && mw == captureW && mh == captureH && cs == cubeSize) return;
+        deleteCaptureTargets();
+        captureReady = false;
+        try {
+            captureW = mw;
+            captureH = mh;
+            cubeSize = cs;
+            int[] tex = new int[1];
+            GLES30.glGenTextures(1, tex, 0);
+            mirrorTex = tex[0];
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, mirrorTex);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR_MIPMAP_LINEAR);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE);
+            GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, mw, mh, 0,
+                    GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null);
+            int[] fbo = new int[1];
+            GLES30.glGenFramebuffers(1, fbo, 0);
+            mirrorFbo = fbo[0];
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, mirrorFbo);
+            GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0,
+                    GLES30.GL_TEXTURE_2D, mirrorTex, 0);
+            int[] rb = new int[1];
+            GLES30.glGenRenderbuffers(1, rb, 0);
+            mirrorDepthRb = rb[0];
+            GLES30.glBindRenderbuffer(GLES30.GL_RENDERBUFFER, mirrorDepthRb);
+            GLES30.glRenderbufferStorage(GLES30.GL_RENDERBUFFER, GLES30.GL_DEPTH_COMPONENT24, mw, mh);
+            GLES30.glFramebufferRenderbuffer(GLES30.GL_FRAMEBUFFER, GLES30.GL_DEPTH_ATTACHMENT,
+                    GLES30.GL_RENDERBUFFER, mirrorDepthRb);
+            boolean ok = GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER) == GLES30.GL_FRAMEBUFFER_COMPLETE;
+
+            GLES30.glGenTextures(1, tex, 0);
+            cubeTex = tex[0];
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_CUBE_MAP, cubeTex);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_CUBE_MAP, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR_MIPMAP_LINEAR);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_CUBE_MAP, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_CUBE_MAP, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_CUBE_MAP, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_CUBE_MAP, GLES30.GL_TEXTURE_WRAP_R, GLES30.GL_CLAMP_TO_EDGE);
+            for (int f = 0; f < 6; f++) {
+                GLES30.glTexImage2D(GLES30.GL_TEXTURE_CUBE_MAP_POSITIVE_X + f, 0, GLES30.GL_RGBA8,
+                        cs, cs, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null);
+            }
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_CUBE_MAP, 0);
+            GLES30.glGenFramebuffers(1, fbo, 0);
+            cubeFbo = fbo[0];
+            GLES30.glGenRenderbuffers(1, rb, 0);
+            cubeDepthRb = rb[0];
+            GLES30.glBindRenderbuffer(GLES30.GL_RENDERBUFFER, cubeDepthRb);
+            GLES30.glRenderbufferStorage(GLES30.GL_RENDERBUFFER, GLES30.GL_DEPTH_COMPONENT24, cs, cs);
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0);
+            captureReady = ok;
+            probeReady = false;
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Capture targets unavailable", e);
+            captureReady = false;
+            deleteCaptureTargets();
+        }
+    }
+
+    private void deleteCaptureTargets() {
+        if (mirrorFbo != 0) GLES30.glDeleteFramebuffers(1, new int[]{mirrorFbo}, 0);
+        if (cubeFbo != 0) GLES30.glDeleteFramebuffers(1, new int[]{cubeFbo}, 0);
+        if (mirrorDepthRb != 0) GLES30.glDeleteRenderbuffers(1, new int[]{mirrorDepthRb}, 0);
+        if (cubeDepthRb != 0) GLES30.glDeleteRenderbuffers(1, new int[]{cubeDepthRb}, 0);
+        if (mirrorTex != 0) GLES30.glDeleteTextures(1, new int[]{mirrorTex}, 0);
+        if (cubeTex != 0) GLES30.glDeleteTextures(1, new int[]{cubeTex}, 0);
+        mirrorFbo = cubeFbo = mirrorDepthRb = cubeDepthRb = mirrorTex = cubeTex = 0;
+        captureReady = false;
+        probeReady = false;
+    }
+
+    private void renderCaptures(VehicleState p) {
+        ensureCaptureTargets();
+        if (!captureReady) return;
+        frameCount++;
+        boolean moved = !probeReady || probeCarId != p.carId || Math.abs(p.d - probeStampD) > 10;
+        if (moved) {
+            for (int f = 0; f < 6; f++) renderCubeFace(p, f);
+            probeReady = true;
+            probeStampD = p.d;
+            probeCarId = p.carId;
+        } else {
+            probeStep = (probeStep + 1) % 8;
+            renderCubeFace(p, PROBE_SEQ[probeStep]);
+        }
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE7);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_CUBE_MAP, cubeTex);
+        GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_CUBE_MAP);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_CUBE_MAP, 0);
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+        if ((frameCount & 1) == 0) renderMirror(p);
+    }
+
+    private void renderCubeFace(VehicleState p, int face) {
+        double[][] dirs = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+        double[][] ups = {{0, 1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {0, 1, 0}, {0, 1, 0}};
+        double[] carPos = Route.roadPoint(p.d, p.l, 0);
+        float[] eye = {(float) carPos[0], (float) (carPos[1] + 1.224), (float) carPos[2]};
+        float[] target = {(float) (eye[0] + dirs[face][0]), (float) (eye[1] + dirs[face][1]), (float) (eye[2] + dirs[face][2])};
+        float[] up = {(float) ups[face][0], (float) ups[face][1], (float) ups[face][2]};
+        float[] view = Mat4.identity();
+        Mat4.lookAt(view, eye, target, up);
+        float[] proj = Mat4.identity();
+        Mat4.perspective(proj, (float) (Math.PI / 2), 1f, .11f, 1300f);
+        float[] vp = new float[16];
+        Mat4.multiply(vp, proj, view);
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, cubeFbo);
+        GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0,
+                GLES30.GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, cubeTex, 0);
+        GLES30.glFramebufferRenderbuffer(GLES30.GL_FRAMEBUFFER, GLES30.GL_DEPTH_ATTACHMENT,
+                GLES30.GL_RENDERBUFFER, cubeDepthRb);
+        GLES30.glViewport(0, 0, cubeSize, cubeSize);
+        float[] fog = engine.world.environment.light.fogColor;
+        GLES30.glClearColor(fog[0], fog[1], fog[2], 1f);
+        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT | GLES30.GL_DEPTH_BUFFER_BIT);
+        camera.setCaptureOverride(vp, view, proj, eye);
+        renderCaptureScene(p);
+        camera.clearCaptureOverride();
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0);
+    }
+
+    private void renderMirror(VehicleState p) {
+        double h = Route.heading(p.d);
+        double grade = Route.grade(p.d), bank = Route.bank(p.d);
+        double[] dir = {Math.sin(h), 0, -Math.cos(h)};
+        double[] lat = {-dir[2], 0, dir[0]};
+        double[] n = {dir[0] * -grade + lat[0] * -bank, 1, dir[2] * -grade + lat[2] * -bank};
+        double nl = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+        n[0] /= nl; n[1] /= nl; n[2] /= nl;
+        double[] plane = Route.roadPoint(p.d, 0, 0);
+        float[] eye = camera.eye().clone();
+        double hh = (eye[0] - plane[0]) * n[0] + (eye[1] - plane[1]) * n[1] + (eye[2] - plane[2]) * n[2];
+        if (hh <= .05) return;
+        float[] mEye = {(float) (eye[0] - 2 * hh * n[0]), (float) (eye[1] - 2 * hh * n[1]), (float) (eye[2] - 2 * hh * n[2])};
+        float[] view = camera.view();
+        double[] fwd = {-view[8], -view[9], -view[10]};
+        double[] upW = {view[1], view[5], view[9]};
+        double fd = fwd[0] * n[0] + fwd[1] * n[1] + fwd[2] * n[2];
+        double ud = upW[0] * n[0] + upW[1] * n[1] + upW[2] * n[2];
+        float[] refDir = {(float) (fwd[0] - 2 * fd * n[0]), (float) (fwd[1] - 2 * fd * n[1]), (float) (fwd[2] - 2 * fd * n[2])};
+        float[] refUp = {(float) (upW[0] - 2 * ud * n[0]), (float) (upW[1] - 2 * ud * n[1]), (float) (upW[2] - 2 * ud * n[2])};
+        float[] mTarget = {mEye[0] + refDir[0], mEye[1] + refDir[1], mEye[2] + refDir[2]};
+        float[] mView = Mat4.identity();
+        Mat4.lookAt(mView, mEye, mTarget, refUp);
+        double fovRad = 2 * Math.atan(1.0 / Math.max(.01, camera.projection()[5]));
+        float[] mProj = Mat4.identity();
+        Mat4.perspective(mProj, (float) (fovRad + Math.toRadians(4)),
+                (float) width / Math.max(1, height), Camera.NEAR, Camera.FAR);
+        float[] mVP = new float[16];
+        Mat4.multiply(mVP, mProj, mView);
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, mirrorFbo);
+        GLES30.glViewport(0, 0, captureW, captureH);
+        float[] fog = engine.world.environment.light.fogColor;
+        GLES30.glClearColor(fog[0], fog[1], fog[2], 1f);
+        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT | GLES30.GL_DEPTH_BUFFER_BIT);
+        camera.setCaptureOverride(mVP, mView, mProj, mEye);
+        renderCaptureScene(p);
+        camera.clearCaptureOverride();
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0);
+        engine.world.mirrorTex = mirrorTex;
+        engine.world.mirrorVP = mVP;
+        engine.world.mirrorReady = true;
+    }
+
+    /** Scene subset rendered into mirror/probe targets (road excluded). */
+    private void renderCaptureScene(VehicleState p) {
+        GLES30.glDisable(GLES30.GL_BLEND);
+        GLES30.glEnable(GLES30.GL_DEPTH_TEST);
+        GLES30.glDepthMask(true);
+        GLES30.glDisable(GLES30.GL_DEPTH_TEST);
+        engine.world.environment.drawSky(camera.view(), camera.projection(), camera.eye(), engine.world.clock);
+        GLES30.glEnable(GLES30.GL_DEPTH_TEST);
+        if (terrainProgram != null && groundTexture != 0 && rockTexture != 0) {
+            engine.world.drawTerrain(terrainProgram, camera.viewProjection(), camera.eye(),
+                    groundTexture, rockTexture, slateTexture, terrainChipTexture, boscoTex, p.d, true);
+        } else {
+            engine.world.drawTerrain(colorProgram, camera.viewProjection(), camera.eye(), 0, 0, 0, 0, 0, p.d, false);
+        }
+        engine.world.drawScenery(colorProgram, camera.viewProjection(), camera.eye());
+        engine.world.drawBridges(camera.viewProjection(), camera.view(), camera.projection(), camera.eye(),
+                p.d, (float) p.brakeLight, (float) p.lamps, p.l, (float) p.yaw);
+        engine.world.drawTunnels(camera.viewProjection(), camera.eye(), p.d,
+                (float) p.brakeLight, (float) p.lamps, p.l, (float) p.yaw);
+        engine.world.drawVillages(camera.viewProjection(), camera.eye(), p.d);
+        engine.world.drawBasin(colorProgram, camera.viewProjection(), camera.eye(), p.d);
+        if (terrainProgram != null) {
+            engine.world.drawCrinale(terrainProgram, groundTexture != 0 && rockTexture != 0,
+                    groundTexture, rockTexture, camera.viewProjection(), camera.eye(), p.d);
+        }
+        engine.world.drawLandmarks(camera.viewProjection(), camera.view(), camera.eye(), p.d);
+        engine.world.drawTrees(camera.viewProjection(), camera.eye(), p.d);
+        engine.world.drawSigns(camera.viewProjection(), camera.eye(), p.d,
+                (float) p.lamps, (float) engine.world.weather.wetness, p.l, (float) p.yaw);
+        engine.world.drawUnderstory(camera.viewProjection(), camera.eye(), p.d);
+        engine.world.drawLeaves(camera.viewProjection(), camera.eye(), p.d,
+                p.time, p.vel, p.l, p.wetness, p.wrecked,
+                (float) p.brakeLight, (float) p.lamps);
+        drawCar(p);
+        drawGhost(p);
+        drawTraffic();
+    }
+
     private void presentPost() {
         GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, sceneFboMs);
         GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, sceneFboTex);
@@ -624,6 +844,7 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, shadowTexture);
             GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
         }
+        if (!paused && !photoMode) renderCaptures(p);
 
         if (postReady) {
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, sceneFboMs);
@@ -984,8 +1205,12 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         carProgram.setFloat("uHeat", 0f);
         carProgram.setInt("uBeads", 1);
         carProgram.setInt("uFields", 3);
+        carProgram.setInt("uProbe", 7);
+        carProgram.setFloat("uProbeReady", probeReady ? 1f : 0f);
         GLES30.glActiveTexture(GLES30.GL_TEXTURE1);
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, beadsTexture);
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE7);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_CUBE_MAP, cubeTex);
         GLES30.glActiveTexture(GLES30.GL_TEXTURE3);
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, carFieldsTexture);
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
@@ -1038,6 +1263,8 @@ public final class GlesRenderer implements GLSurfaceView.Renderer, Renderer {
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0);
         GLES30.glActiveTexture(GLES30.GL_TEXTURE3);
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0);
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE7);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_CUBE_MAP, 0);
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
     }
 

@@ -33,6 +33,10 @@ public final class RoadSystem {
     /** Shadow camera set by WorldManager each frame, like VillageSystem. */
     public float[] shadowVP;
     public boolean shadowEnabled;
+    /** Mirror capture fed by the renderer each frame (R6). */
+    public int mirrorTex;
+    public float[] mirrorVP;
+    public boolean mirrorReady;
 
     public void init(AssetManager assets) {
         dispose();
@@ -150,13 +154,18 @@ public final class RoadSystem {
         program.setInt("uChip", 0);
         program.setInt("uWeather", 1);
         program.setInt("uFields", 4);
+        program.setInt("uMirrorMap", 6);
+        program.setFloat("uMirrorReady", mirrorReady ? 1f : 0f);
+        if (mirrorVP != null) program.setMatrix4("uMirrorVP", mirrorVP);
         bindTex(0, chipTex);
         bindTex(1, weatherTex);
         bindTex(4, fieldsTex);
+        bindTex(6, mirrorReady ? mirrorTex : 0);
         mesh.draw();
         bindTex(0, 0);
         bindTex(1, 0);
         bindTex(4, 0);
+        bindTex(6, 0);
     }
 
     private static void bindTex(int unit, int tex) {
