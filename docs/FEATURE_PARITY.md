@@ -65,10 +65,10 @@ Reference: `strada-source/Strada-main/`.
 | P8 | Wet/paint/stud surface grip | `ride.js` | `SuspensionSystem` | IN PROGRESS | Wet path exercised; puddles/studs not yet |
 | P9 | Brake thermals/fade/glow | `thermals.js` | `VehiclePhysics` | TESTED | Rotor/core model covered by golden vectors |
 | P10 | Active aero wing | `stepAero` | same | TESTED | Wing model covered by golden vectors (car 0) |
-| P11 | Vehicle–vehicle collision | `contact.js` | `CollisionSystem` | NOT STARTED | SAT hull solver |
+| P11 | Vehicle–vehicle collision | `contact.js` | `CollisionSystem.java` | IN PROGRESS | Chamfered-hull SAT solver ported (positional separation, coupled normal/tangent impulse with Coulomb friction, restitution, scrape detection, mechanical tyre/engine damage, traffic delay/wreck reactions); covered by `CollisionTest`. Race-rival hulls reuse the same solver via traffic models. Device verification pending |
 | P12 | Barrier/rail collision | `contact.js` | same | IN PROGRESS | Simplified corridor barrier limit, not the original SAT solver |
-| P13 | Wreck & recovery | `drive.js`, `incident.js` | same | NOT STARTED | |
-| P14 | Damage penalties | `drive.js` | `CollisionSystem.java` + `GameEngine.java` | IN PROGRESS | Race/trial time penalties ported for barrier hits (8 s critical, 1 s standard, drained into the clocks); traffic-hit penalties (3 s) await the SAT solver. Device verification pending | |
+| P13 | Wreck & recovery | `drive.js`, `incident.js` | `CollisionSystem.java` + `GameEngine.java` | IN PROGRESS | Critical hits (deltaV >= 15) wreck the car with impact capture/slow-motion; traffic cars wreck permanently until recycled. Recovery ported: after the 4.8 s incident the car is repositioned to the nearest clear forward-lane station (backwards search clearing wrecks/traffic), chassis reset clears wreck/damage/wear, speed clamped; manual trial recover costs 3 s. Manual recover button not ported. Device verification pending |
+| P14 | Damage penalties | `drive.js` | `CollisionSystem.java` + `GameEngine.java` | IN PROGRESS | Race/trial time penalties ported (8 s critical, 3 s traffic hit, 1 s barrier, drained into the clocks) via notifyPlayerContact. Device verification pending | |
 | P15 | AI traffic drivers | `traffic.js` | `TrafficSystem.java` | IN PROGRESS | Simplified cruise traffic: same-direction gap keeping, oncoming cars, hurries away when approached, gentle contact drag; original negotiation/junction behaviour not ported |
 | P16 | AI race rivals | `race.js`, `rival.js` | same | NOT STARTED | |
 | P17 | Cruise autopilot | `traffic.js :: cruiseControls` | same | NOT STARTED | |

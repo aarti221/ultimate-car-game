@@ -76,7 +76,7 @@ public final class GameEngine {
         this.physics.reset(player);
         this.world.update(player.d);
         player.event = (name, data) -> {
-            if ("barrier".equals(name) && data instanceof double[]) {
+            if (("barrier".equals(name) || "impact".equals(name)) && data instanceof double[]) {
                 double[] a = (double[]) data;
                 pendingHitClosing = a[0];
                 pendingHitSide = a[1];
@@ -149,10 +149,54 @@ public final class GameEngine {
         } else {
             traffic.update(player, dt);
         }
+        for (com.strada.game.vehicle.TrafficSystem.Car c : traffic.cars()) {
+            if (Math.abs(c.d - player.d) <= 5.49) {
+                com.strada.game.physics.CollisionSystem.vehicleContact(player, c);
+            }
+        }
+        if (player.wrecked && player.wreckTime > Incident.WRECK_DURATION) recover();
         if (trial) stepTrial(dt);
         world.update(player.d, com.strada.game.world.Route.heading(player.d) + player.yaw,
                 player.vel, dt);
         audio.drive(player, traffic, world.weather.rain, world.weather.wetness);
+    }
+
+    /**
+     * Wreck recovery (drive.js recover): place the car on the forward
+     * lane at the nearest clear station searching backwards, reset the
+     * chassis (clears wreck/damage/wear) and restore a clamped speed.
+     * A manual recover during a time trial costs 3 s; invoked
+     * automatically once the wreck duration (4.8 s) has elapsed.
+     */
+    public void recover() {
+        if (raceFinished) return;
+        if (trial && !player.wrecked) player.penalty += 3;
+        double l = 1.786;
+        double d = player.d;
+        for (int i = 0; i < 21; i++) {
+            boolean occupied = false;
+            for (com.strada.game.vehicle.TrafficSystem.Car t : traffic.cars()) {
+                if (Math.abs(t.l - l) > 2.57) continue;
+                double sign = t.oncoming ? -1 : 1;
+                double gap = (d - t.d) * sign;
+                if (t.wrecked) {
+                    if (Math.abs(gap) < 18) occupied = true;
+                } else if (gap > -6.2 && gap < 7.4 + Math.max(0, t.speed) * 1.31) {
+                    occupied = true;
+                }
+                if (occupied) break;
+            }
+            if (!occupied || d <= 0) break;
+            d = Math.max(0, d - 2.65);
+        }
+        double speed = player.wrecked ? 0 : Math.max(0, Math.min(9, player.vel));
+        player.d = d;
+        player.l = l;
+        physics.reset(player);
+        player.vel = speed;
+        player.rpm = Math.max(955, Math.min(player.setup().redline,
+                com.strada.game.physics.VehiclePhysics.setRatio(player, true)));
+        wasWrecked = false;
     }
 
     private void stepRace(double dt) {

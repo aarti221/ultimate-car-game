@@ -17,7 +17,7 @@ public final class VehicleDamage {
         }
     }
 
-    public void repair(VehicleState s) {
+    public static void repair(VehicleState s) {
         s.bodyWear = s.damage = s.engineDamage = s.alignment = 0;
         java.util.Arrays.fill(s.tyreDamage, 0);
         s.wrecked = false;

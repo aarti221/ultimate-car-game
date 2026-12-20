@@ -21,6 +21,10 @@ public final class TrafficSystem {
         public int model;
         public boolean oncoming;
         public double d, l, speed, cruise, spin;
+        /** Contact-reaction state (contact.js solve/apply). */
+        public double sideVel, rot, pitch, roll, delay;
+        public boolean wrecked;
+        public double lastImpactTime = -1e9, lastImpactDeltaV;
     }
 
     private final Car[] cars = new Car[7];
@@ -40,6 +44,15 @@ public final class TrafficSystem {
     }
 
     public Car[] cars() { return cars; }
+
+    private static void clearContact(Car c) {
+        c.wrecked = false;
+        c.sideVel = 0;
+        c.rot = 0;
+        c.pitch = 0;
+        c.roll = 0;
+        c.delay = 0;
+    }
 
     public void reset(double playerD) {
         for (int i = 0; i < cars.length; i++) {
@@ -72,6 +85,7 @@ public final class TrafficSystem {
         for (int i = 0; i < 5; i++) {
             Car c = cars[i];
             double target = c.cruise;
+            if (c.wrecked || c.delay > 0) target = 0;
             for (int j = 0; j < 5; j++) {
                 if (j == i) continue;
                 double gap = cars[j].d - c.d;
@@ -88,12 +102,14 @@ public final class TrafficSystem {
             c.d += c.speed * dt;
             c.spin += c.speed * dt / .34;
             if (c.d > com.strada.game.world.Route.LENGTH) c.d = com.strada.game.world.Route.LENGTH;
-            if (Math.abs(c.d - player.d) < 6 && Math.abs(c.l - player.l) < 1.6) {
-                c.speed += 6 * dt;
-                c.d += 2 * dt;
-                player.vel *= (1 - Math.min(.5, 1.2 * dt));
-                player.scrape = Math.max(player.scrape, .3);
-            }
+            if (c.delay > 0) c.delay -= dt;
+            c.l += c.sideVel * dt;
+            c.l = Math.max(-3.4, Math.min(3.4, c.l));
+            double decay = Math.exp(-2.5 * dt);
+            c.sideVel *= decay;
+            c.rot *= Math.exp(-2 * dt);
+            c.pitch *= decay;
+            c.roll *= decay;
         }
     }
 
@@ -114,23 +130,23 @@ public final class TrafficSystem {
                     && Math.abs(c.l - player.l) < 1.8) {
                 target = Math.max(target, c.cruise + 5);
             }
+            if (c.wrecked) target = 0;
+            if (c.delay > 0) {
+                c.delay -= dt;
+                target = 0;
+            }
             double accel = target > c.speed ? 2.2 : 5.0;
             c.speed += (target - c.speed) * Math.min(1, accel * dt);
             c.d += (c.oncoming ? -c.speed : c.speed) * dt;
             c.spin += c.speed * dt / .34;
-
-            // Gentle contact: deep overlap drags the player and scrapes.
-            double dd = c.d - player.d;
-            if (Math.abs(dd) < 6 && Math.abs(c.l - player.l) < 1.6) {
-                if (!c.oncoming) {
-                    c.speed += 7 * dt;
-                    c.d += 2.5 * dt;
-                    player.vel *= (1 - Math.min(.5, 1.4 * dt));
-                } else {
-                    player.l += (player.l < c.l ? -1 : 1) * 1.6 * dt;
-                }
-                player.scrape = Math.max(player.scrape, .3);
-            }
+            // Contact reaction decay (sideVel/rot from the SAT solver).
+            c.l += c.sideVel * dt;
+            c.l = Math.max(-3.4, Math.min(3.4, c.l));
+            double decay = Math.exp(-2.5 * dt);
+            c.sideVel *= decay;
+            c.rot *= Math.exp(-2 * dt);
+            c.pitch *= decay;
+            c.roll *= decay;
 
             // Recycle outside the player's window.
             if (!c.oncoming) {
@@ -138,14 +154,17 @@ public final class TrafficSystem {
                     c.d = player.d + 560 + random.nextDouble() * 200;
                     c.cruise = 11 + random.nextDouble() * 9;
                     c.speed = c.cruise;
+                    clearContact(c);
                 }
             } else {
                 if (c.d > player.d + 760 || c.d < player.d - 260) {
                     c.d = player.d + 620 + random.nextDouble() * 160;
                     c.cruise = 10 + random.nextDouble() * 8;
                     c.speed = c.cruise;
+                    clearContact(c);
                 }
             }
+            if (c.wrecked) c.speed = Math.max(0, c.speed - 6 * dt);
             if (c.d < 0) c.d = 0;
             if (c.d > com.strada.game.world.Route.LENGTH) c.d = com.strada.game.world.Route.LENGTH;
         }

@@ -54,6 +54,7 @@ public final class VehicleState {
     public double ax = 0, ay = 0, normalG = 1, abs = 0, tcs = 0, pitchRate = 0, rollRate = 0, heaveRate = 0;
     public double scrape = 0, grinding = 0, damage = 0, bodyWear = 0, alignment = 0, hitTimer = 0;
     public Object contact = null;
+    public double lastImpactDeltaV = 0;
     public boolean wrecked = false;
     /** Accumulated race/trial time penalties (seconds), drained by GameEngine. */
     public double penalty = 0;
