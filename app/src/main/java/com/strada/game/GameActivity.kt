@@ -41,8 +41,8 @@ class GameActivity : Activity() {
             (if (down(KeyEvent.KEYCODE_Q)) 1.0 else 0.0)
         game.input.setKeyboard(
             turn,
-            if (down(KeyEvent.KEYCODE_W) || down(KeyEvent.KEYCODE_UP) || down(KeyEvent.KEYCODE_DPAD_UP)) 1.0 else 0.0,
-            if (down(KeyEvent.KEYCODE_S) || down(KeyEvent.KEYCODE_DOWN) || down(KeyEvent.KEYCODE_DPAD_DOWN)) 1.0 else 0.0,
+            if (down(KeyEvent.KEYCODE_W) || down(KeyEvent.KEYCODE_DPAD_UP)) 1.0 else 0.0,
+            if (down(KeyEvent.KEYCODE_S) || down(KeyEvent.KEYCODE_DPAD_DOWN)) 1.0 else 0.0,
             if (down(KeyEvent.KEYCODE_SPACE)) 1.0 else 0.0,
             look,
             down(KeyEvent.KEYCODE_B)
@@ -114,7 +114,6 @@ class GameActivity : Activity() {
 
     private fun isDriveKey(keyCode: Int): Boolean = when (keyCode) {
         KeyEvent.KEYCODE_W, KeyEvent.KEYCODE_A, KeyEvent.KEYCODE_S, KeyEvent.KEYCODE_D,
-        KeyEvent.KEYCODE_UP, KeyEvent.KEYCODE_DOWN, KeyEvent.KEYCODE_LEFT, KeyEvent.KEYCODE_RIGHT,
         KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
         KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_Q, KeyEvent.KEYCODE_E, KeyEvent.KEYCODE_B -> true
         else -> false
