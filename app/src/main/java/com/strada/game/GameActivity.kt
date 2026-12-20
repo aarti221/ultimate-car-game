@@ -35,8 +35,8 @@ class GameActivity : Activity() {
 
     private fun applyKeyboard() {
         fun down(code: Int) = pressed.contains(code)
-        val turn = (if (down(KeyEvent.KEYCODE_D) || down(KeyEvent.KEYCODE_RIGHT) || down(KeyEvent.KEYCODE_DPAD_RIGHT)) 1.0 else 0.0) -
-            (if (down(KeyEvent.KEYCODE_A) || down(KeyEvent.KEYCODE_LEFT) || down(KeyEvent.KEYCODE_DPAD_LEFT)) 1.0 else 0.0)
+        val turn = (if (down(KeyEvent.KEYCODE_D) || down(KeyEvent.KEYCODE_DPAD_RIGHT)) 1.0 else 0.0) -
+            (if (down(KeyEvent.KEYCODE_A) || down(KeyEvent.KEYCODE_DPAD_LEFT)) 1.0 else 0.0)
         val look = (if (down(KeyEvent.KEYCODE_E)) 1.0 else 0.0) -
             (if (down(KeyEvent.KEYCODE_Q)) 1.0 else 0.0)
         game.input.setKeyboard(
@@ -143,8 +143,8 @@ class GameActivity : Activity() {
 
     override fun onPause() {
         pressed.clear()
-        gpHandBtn = gpBackBtn = gpThrottleBtn = gpBrakeBtn = false
-        gpTurn = gpLook = gpThrottleAxis = gpBrakeAxis = 0.0
+        gpHandBtn = false; gpBackBtn = false; gpThrottleBtn = false; gpBrakeBtn = false
+        gpTurn = 0.0; gpLook = 0.0; gpThrottleAxis = 0.0; gpBrakeAxis = 0.0
         gpBackAxis = false
         applyKeyboard()
         applyGamepad()
