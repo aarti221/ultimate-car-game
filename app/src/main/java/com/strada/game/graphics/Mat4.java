@@ -50,10 +50,11 @@ public final class Mat4 {
         float[] f = normalize(sub(center, eye));
         float[] s = normalize(cross(f, up));
         float[] u = cross(s, f);
-        out[0] = s[0]; out[1] = u[0]; out[2] = -f[0]; out[3] = 0;
-        out[4] = s[1]; out[5] = u[1]; out[6] = -f[1]; out[7] = 0;
-        out[8] = s[2]; out[9] = u[2]; out[10] = -f[2]; out[11] = 0;
-        out[12] = -dot(s, eye); out[13] = -dot(u, eye); out[14] = dot(f, eye); out[15] = 1;
+        // Column-major gluLookAt: the rotation rows are s, u, -f.
+        out[0] = s[0]; out[4] = s[1]; out[8] = s[2]; out[12] = -dot(s, eye);
+        out[1] = u[0]; out[5] = u[1]; out[9] = u[2]; out[13] = -dot(u, eye);
+        out[2] = -f[0]; out[6] = -f[1]; out[10] = -f[2]; out[14] = dot(f, eye);
+        out[3] = 0; out[7] = 0; out[11] = 0; out[15] = 1;
     }
 
     public static void translate(float[] out, float x, float y, float z) {

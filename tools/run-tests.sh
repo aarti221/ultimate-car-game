@@ -57,6 +57,7 @@ javac -d "$OUT" \
   app/src/test/java/com/strada/game/graphics/LagoDataTest.java \
   app/src/test/java/com/strada/game/graphics/TextureCapTest.java \
   app/src/test/java/com/strada/game/graphics/FrustumTest.java \
+  app/src/test/java/com/strada/game/graphics/CameraMathTest.java \
   app/src/test/java/com/strada/game/duo/InviteCodeTest.java \
   app/src/test/java/com/strada/game/duo/PrivateLinkTest.java \
   app/src/test/java/com/strada/game/duo/DriveLinkTest.java \
@@ -107,6 +108,9 @@ java -cp "$OUT" com.strada.game.graphics.Mat4Test
 
 echo "== Frustum =="
 java -cp "$OUT" com.strada.game.graphics.FrustumTest
+
+echo "== Camera math =="
+java -cp "$OUT" com.strada.game.graphics.CameraMathTest
 
 echo "== Invite code =="
 java -cp "$OUT" com.strada.game.duo.InviteCodeTest
